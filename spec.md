@@ -68,3 +68,15 @@ Tiêu chí:
 13. Khi mở 3 bài mẫu thì hình 3D là cơ thể giải phẫu, nhìn từ sau thấy rõ cơ thang, cơ xô, vai sau, cơ dựng sống, mông.
 14. Khi hình chạy hết một lượt thì tay vẫn cầm tạ, chân không trôi khỏi sàn, cơ không bị rách hay kéo dài bất thường ở vai, hông, gối.
 15. Khi chạm vào cơ chính thì hiện tên cơ tiếng Việt và "cơ chính".
+
+### G. Nhân vật có da thịt kiểu hình mẫu (người dùng chốt 06/12)
+- Da phủ toàn thân, bám theo lớp cơ: dáng săn chắc ít mỡ, bụng 6 múi, vai rộng eo gọn (chữ V). Nhân vật tự dựng, không sao chép nhân vật/thương hiệu có sẵn.
+- Quần short tối màu, chân trần. Nền theo giao diện app (sáng/tối).
+- Cơ chính tô đỏ có vân thớ trên da, cơ phụ đỏ nhạt; còn lại màu da. Chạm cơ vẫn hiện tên.
+- Mặt, tóc như người thật; sửa vệt hồng ở mắt, môi nhô, ngón tay lộ xương.
+- Làm trước cho 3 bài mẫu; dữ liệu mô hình tổng ≤ 2 MB khi nén; vẫn mượt trên điện thoại.
+
+Tiêu chí:
+16. Khi mở 3 bài mẫu thì nhân vật có da, quần short, không lộ xương hay thớ cơ xám; nhìn thấy rõ ngực, bụng, vai, lưng qua da.
+17. Khi xem bài nào thì cơ chính của bài đó đỏ có vân thớ, cơ phụ đỏ nhạt; đổi màu nhấn app không làm đổi màu đỏ này.
+18. Khi hình chạy hết một lượt thì da và quần không rách, không xuyên tạ/ghế, tay cầm đúng tạ.
