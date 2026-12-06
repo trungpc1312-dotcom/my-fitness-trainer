@@ -22,21 +22,51 @@ await MS.ready;
 const { parts, get } = openAtlas(SRC);
 const P = n => get(parts.find(p => p.name === n));
 
+/* da toàn thân → chỉ giữ đầu + cổ trên; mép cắt nghiêng (trước thấp dưới cằm, sau cao dưới chân tóc)
+   và lùi vào trong ~4 mm để nối liền với cơ cổ/cơ thang bên dưới */
+const yCut = z => 1.486 - 0.15 * z;
+function cropHead(m) {
+  /* cắt tam giác đúng theo mặt cắt (tạo đỉnh mới trên mép) để mép da thẳng, không răng cưa */
+  const P = Array.from(m.pos), Nn = Array.from(m.nrm, v => v / 32767), out = [];
+  const f = i => P[i * 3 + 1] - yCut(P[i * 3 + 2]);
+  const cache = new Map();
+  const cut = (a, b) => {
+    const key = a < b ? a + ':' + b : b + ':' + a; if (cache.has(key)) return cache.get(key);
+    const fa = f(a), fb = f(b), t = fa / (fa - fb), i = P.length / 3;
+    for (let c = 0; c < 3; c++) { P.push(P[a * 3 + c] + (P[b * 3 + c] - P[a * 3 + c]) * t); Nn.push(Nn[a * 3 + c] + (Nn[b * 3 + c] - Nn[a * 3 + c]) * t); }
+    cache.set(key, i); return i;
+  };
+  for (let t = 0; t < m.idx.length; t += 3) {
+    const v = [m.idx[t], m.idx[t + 1], m.idx[t + 2]], ins = v.map(i => f(i) >= 0), n = ins.filter(Boolean).length;
+    if (n === 3) out.push(...v);
+    else if (n === 1) { const k = ins.indexOf(true), a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3]; out.push(a, cut(a, b), cut(a, c)); }
+    else if (n === 2) { const k = ins.indexOf(false), c = v[k], a = v[(k + 1) % 3], b = v[(k + 2) % 3]; const ac = cut(a, c), bc = cut(b, c); out.push(a, b, bc, a, bc, ac); }
+  }
+  const nv = P.length / 3;
+  for (let i = 0; i < nv; i++) {
+    const d = f(i); if (d < -1e-6 || d > 0.02) continue;
+    const k = 0.004 * (1 - Math.max(0, d) / 0.02), l = Math.hypot(Nn[i * 3], Nn[i * 3 + 1], Nn[i * 3 + 2]) || 1;
+    for (let c = 0; c < 3; c++) P[i * 3 + c] -= Nn[i * 3 + c] / l * k;
+  }
+  m.pos = Float32Array.from(P); m.nrm = Int16Array.from(Nn, v => Math.round(Math.max(-1, Math.min(1, v)) * 32767)); m.idx = Uint32Array.from(out);
+}
+
 /* ---------- 1. chọn + giảm chi tiết ---------- */
 const meshes = []; /* {name,key,kind,pos:Float32Array,nrm:Float32Array,idx:Uint32Array} */
 let srcTris = 0;
 for (const p of parts) {
-  if (!/muscular|skeletal|connective/.test(p.system)) continue;
+  if (!/muscular|skeletal|connective|integumentary|sensory/.test(p.system)) continue;
   const n = norm(p.name), rule = PICK.find(r => r.re.test(n));
   if (!rule) continue;
   const m = get(p);
+  if (rule.kind === 'skinhead') cropHead(m);
   srcTris += m.idx.length / 3;
   const target = Math.max(30 * 3, Math.floor(m.idx.length * Math.min(1, rule.keep * SCALE) / 3) * 3);
   /* hàn đỉnh trùng vị trí (đường nối pháp tuyến) để giảm chi tiết được */
   const remap = MS.generatePositionRemap(m.pos, 3);
   let idx = m.idx.map(i => remap[i]);
   if (target < idx.length) {
-    let [out] = MS.simplify(idx, m.pos, 3, target, 0.12, []);
+    let [out] = MS.simplify(idx, m.pos, 3, target, 0.12, rule.kind === 'skinhead' ? ['LockBorder'] : []);
     if (out.length > target * 1.25) [out] = MS.simplify(idx, m.pos, 3, target, 0.2, ['Permissive']);
     if (out.length >= 36) idx = out;
   }
@@ -51,6 +81,22 @@ for (const p of parts) {
   for (let i = 0; i < idx.length; i++) ni[i] = map[idx[i]];
   const side = p.bounds[0][0] + p.bounds[1][0] > 0 ? 1 : -1;
   meshes.push({ name: n, full: p.name, key: rule.key, kind: rule.kind, side, pos, nrm, idx: ni });
+}
+
+/* lòng trắng mắt: cầu nhỏ ngay sau mống mắt */
+for (const ir of meshes.filter(m => m.key === 'iris')) {
+  const n = ir.pos.length / 3, c = [0, 0, 0], nn = [0, 0, 0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { c[k] += ir.pos[i * 3 + k] / n; nn[k] += ir.nrm[i * 3 + k]; }
+  const L = Math.hypot(...nn); for (let k = 0; k < 3; k++) nn[k] /= L;
+  if (nn[2] < 0) for (let k = 0; k < 3; k++) nn[k] = -nn[k];
+  const r = 0.0118, o = c.map((v, k) => v - nn[k] * (r + 0.0009));
+  const pos = [], nrm = [], idx = [], NA = 14, NB = 18;
+  for (let a = 0; a <= NA; a++) for (let b = 0; b <= NB; b++) {
+    const th = Math.PI * a / NA, ph = 2 * Math.PI * b / NB, d = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+    pos.push(...d.map((v, k) => o[k] + v * r)); nrm.push(...d);
+  }
+  for (let a = 0; a < NA; a++) for (let b = 0; b < NB; b++) { const p0 = a * (NB + 1) + b, p1 = p0 + NB + 1; idx.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1); }
+  meshes.push({ name: 'sclera', full: 'eyeball (dựng thêm)', key: 'sclera', kind: 'head', side: ir.side, pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint32Array(idx) });
 }
 
 /* ---------- 2. khớp tư thế nghỉ từ xương ---------- */
@@ -103,7 +149,7 @@ const meta = {
   source: 'BodyParts3D 4.0 © Database Center for Life Science (DBCLS), CC BY 4.0 — https://dbarchive.biosciencedbc.jp/en/bodyparts3d/ ; cơ xô (latissimus dorsi) dựng thêm',
   units: 'm', nv, ni, tris: ni / 3, mid, ext, off,
   groups: keys.map(k => ({ k, name: GROUPS[k][0], role: GROUPS[k][1], mat: GROUPS[k][2] })),
-  bones: BONES, joints: J,
+  bones: BONES, joints: J, parts: [...new Set(meshes.map(m => m.full))].sort(),
 };
 fs.writeFileSync(path.join(OUT, 'body.json'), JSON.stringify(meta));
 const gz = zlib.gzipSync(bin, { level: 9 }).length + zlib.gzipSync(JSON.stringify(meta), { level: 9 }).length;

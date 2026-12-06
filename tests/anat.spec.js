@@ -68,6 +68,26 @@ test('13: hình là cơ thể giải phẫu; nhìn từ sau thấy cơ thang, c�
   expect(errs).toEqual([]);
 });
 
+test('đầu có da (không còn sọ lộ xương): có lưới da, tóc, mắt; nhìn thấy mặt từ trước, chéo, bên, sau', async ({ page }) => {
+  const { errs, gl } = await open(page);
+  test.skip(!gl, 'không có WebGL');
+  const parts = await page.evaluate(() => window.MFT.fig3d.parts());
+  expect(parts.filter(n => /frontal bone|parietal bone|occipital bone|temporal bone|zygomatic|maxilla|mandible|nasal bone|sphenoid/i.test(n))).toEqual([]);
+  for (const s of SAMPLES) {
+    const f = await show(page, s);
+    await freeze(page, f);
+    const keys = await page.evaluate(id => window.MFT.fig3d.keys(id), s.id);
+    for (const k of ['skin', 'hair', 'sclera', 'iris']) expect(keys, s.id + ' thiếu ' + k).toContain(k);
+    for (const v of s.id === 'nguc|b' ? ['t', 's', 'b'] : ['f', 's', 'b']) {
+      await page.evaluate(([id, v]) => window.MFT.fig3d.setView(id, v), [s.id, v]);
+      await page.waitForTimeout(450);
+      const seen = await page.evaluate(id => window.MFT.fig3d.seen(id), s.id);
+      expect((seen.skin || 0) + (seen.hair || 0), `${s.id} góc ${v}: không thấy da/tóc đầu`).toBeGreaterThan(40);
+    }
+  }
+  expect(errs).toEqual([]);
+});
+
 test('14: hết một lượt — tay cầm tạ, chân trên sàn, cơ không rách/kéo dài bất thường ở vai, hông, gối', async ({ page }) => {
   const { errs, gl } = await open(page);
   test.skip(!gl, 'không có WebGL');
@@ -81,7 +101,7 @@ test('14: hết một lượt — tay cầm tạ, chân trên sàn, cơ không r
     console.log('stretch', s.id, JSON.stringify(r));
     expect(r.nan, s.id + ' có NaN').toBe(false);
     expect(r.phases).toBe(21);
-    for (const k of ['shoulder', 'hip', 'knee']) expect(r[k], `${s.id} cạnh tam giác vùng ${k} giãn quá`).toBeLessThanOrEqual(2.5);
+    for (const k of ['shoulder', 'hip', 'knee', 'neck']) expect(r[k], `${s.id} cạnh tam giác vùng ${k} giãn quá`).toBeLessThanOrEqual(2.5);
     expect(Math.abs(r.sole), s.id + ' lòng bàn chân lệch sàn').toBeLessThan(1.2);
     expect(r.grip, s.id + ' lòng bàn tay xa tạ').toBeLessThan(3.5);
     expect(r.bench, s.id + ' thân chìm vào ghế').toBeLessThan(1.5);

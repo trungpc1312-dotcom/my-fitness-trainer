@@ -74,7 +74,7 @@ const POSE = {
   /* Đẩy ngực tạ đòn ghế phẳng: nằm, đầu về -Z, thanh đòn dọc trục X */
   bench(k) {
     const { u, fw } = torso(0, true);
-    const J = body({ pc: V(0, BENCH.top + BODY.back + .4, 20), u, fw, hfw: -.3 }, {
+    const J = body({ pc: V(0, BENCH.top + BODY.back + .4, 20), u, fw, hfw: 1.6 }, {
       an: [V(27, ANK, 46), V(-27, ANK, 46)],
       pole: [N(V(.5, .8, .6)), N(V(-.5, .8, .6))],
       foot: [N(V(.25, 0, 1)), N(V(-.25, 0, 1))],
@@ -152,6 +152,13 @@ function readPalette() {
   PAL.mus = PAL.body.clone();
   PAL.tissue = PAL.body.clone().lerp(PAL.card, .2);
   PAL.bone = new THREE.Color(0xe9e2cf).lerp(PAL.body, .18);
+  /* đầu có da: da trung tính ấm, tóc tối, lòng trắng mắt, mống mắt nâu sẫm, môi hồng nâu */
+  const dark = PAL.card.r + PAL.card.g + PAL.card.b < 1;
+  PAL.head = {
+    s: new THREE.Color(dark ? 0xb98a70 : 0xcf9f84), h: new THREE.Color(0x2b2420), w: new THREE.Color(0xe8e4dc),
+    i: new THREE.Color(0x3b2a20),
+  };
+  PAL.head.l = PAL.head.s.clone().lerp(new THREE.Color(0xb06a62), .5); /* môi gần màu da cho nhẹ nhàng */
 }
 
 /* ---------- hình học dùng chung ---------- */
@@ -367,7 +374,7 @@ function check(cfg) {
           if (dx < r && dy > -r && p.y > 0) pen = Math.max(pen, Math.min(r - dx, r + dy)); /* trong hộp ghế mở rộng bán kính */
         }
       });
-      pen = Math.max(pen, BENCH.top - (J.pc.y - BODY.back), BENCH.top - (J.head.y - 8.2));
+      pen = Math.max(pen, BENCH.top - (J.pc.y - BODY.back), BENCH.top - (J.head.y - 9.2));
       /* thanh đòn không chìm vào ngực */
       const pecTop = J.pc.y + BODY.chest; pen = Math.max(pen, pecTop + 1.25 - J.bar.y - 0.6);
     }
@@ -439,7 +446,7 @@ function parseAnat(m, buf) {
   R.faRestT = [0, 1].map(i => new THREE.Matrix3().setFromMatrix4(rest[LB('fa', i)]).transpose());
   /* đỉnh theo vùng (để kiểm tra độ giãn) + cạnh tam giác trong vùng */
   const P3 = i => V(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
-  const regs = { shoulder: [[J.sh[0], .11], [J.sh[1], .11]], hip: [[J.hip[0], .13], [J.hip[1], .13]], knee: [[J.kn[0], .09], [J.kn[1], .09]] };
+  const regs = { shoulder: [[J.sh[0], .11], [J.sh[1], .11]], hip: [[J.hip[0], .13], [J.hip[1], .13]], knee: [[J.kn[0], .09], [J.kn[1], .09]], neck: [[[0, (J.neck[1] + J.neck2[1]) / 2, J.neck2[2]], .08]] };
   const inReg = {}; for (const k in regs) { const a = new Uint8Array(nv); regs[k].forEach(([c, r]) => { const cv = v(c); for (let i = 0; i < nv; i++) if (P3(i).distanceTo(cv) < r) a[i] = 1; }); inReg[k] = a; }
   const edges = {};
   for (const k in regs) {
@@ -453,7 +460,7 @@ function parseAnat(m, buf) {
   const footV = [], torsoV = [];
   const fo = [LB('foot', 0), LB('foot', 1)];
   for (let i = 0; i < nv; i++) {
-    for (let k = 0; k < 4; k++) { if (fo.includes(si[i * 4 + k]) && sw[i * 4 + k] > 128) footV.push(i); if (si[i * 4 + k] === 0 && sw[i * 4 + k] > 200 && pos[i * 3 + 1] < 1.32) torsoV.push(i); }
+    for (let k = 0; k < 4; k++) { if (fo.includes(si[i * 4 + k]) && sw[i * 4 + k] > 128) footV.push(i); if ((si[i * 4 + k] === 0 && pos[i * 3 + 1] < 1.32 || si[i * 4 + k] === 1) && sw[i * 4 + k] > 200) torsoV.push(i); }
   }
   const groups = m.groups;
   const present = [...new Set(gid)].map(g => groups[g].k);
@@ -481,7 +488,10 @@ function rotAbout(F, axis, ang, o) { /* xoay hệ trục khung F quanh `axis` m�
 function poseBones(J, out) {
   const R = AN.d.R, set = (i, F) => out[i].multiplyMatrices(F, R.inv[i]);
   const tor = basis(J.pc, J.lf, J.u, J.fw), qt = new THREE.Quaternion().setFromRotationMatrix(tor);
-  set(0, tor); set(1, basis(J.head, J.lf, J.u, J.fw));
+  set(0, tor);
+  /* đầu giữ hướng nhìn gần thẳng khi thân nghiêng trước (đứng); nằm thì đầu theo thân */
+  const lean = J.u.y > .3 ? Math.atan2(J.u.z, J.u.y) : 0, qh = _q.setFromAxisAngle(J.lf, -.65 * lean);
+  set(1, basis(J.head, J.lf.clone().applyQuaternion(qh), J.u.clone().applyQuaternion(qh), J.fw.clone().applyQuaternion(qh)));
   for (let i = 0; i < 2; i++) {
     /* đai vai nâng theo độ dang/gập của cánh tay (nhịp vai–cánh tay ~1/4 góc vượt 30°), xoay quanh khớp ức-đòn */
     const ua0 = N(J.el[i].clone().sub(J.sh[i])), elev = Math.acos(Math.max(-1, Math.min(1, -ua0.dot(J.u))));
@@ -543,11 +553,11 @@ function skinV(i, mats, o) {
 }
 function stretch(cfg) {
   const d = AN.d, mats = ANAT_BONES.map(() => new THREE.Matrix4());
-  const res = { shoulder: 0, hip: 0, knee: 0, nan: false, sole: 0, grip: 0, bench: 0, phases: 0 };
+  const res = { shoulder: 0, hip: 0, knee: 0, neck: 0, nan: false, sole: 0, grip: 0, bench: 0, phases: 0 };
   const a = [0, 0, 0], b = [0, 0, 0];
   for (let f = 0; f <= 20; f++) {
     const J = POSE[cfg.pose](f / 20); poseBones(J, mats); res.phases++;
-    for (const k of ['shoulder', 'hip', 'knee']) {
+    for (const k of ['shoulder', 'hip', 'knee', 'neck']) {
       const { e, L } = d.edges[k];
       for (let j = 0; j < e.length; j += 2) {
         skinV(e[j], mats, a); skinV(e[j + 1], mats, b);
@@ -568,7 +578,7 @@ function stretch(cfg) {
       if (a[2] > BENCH.z0 && a[2] < BENCH.z1 && Math.abs(a[0]) < BENCH.w - 1) res.bench = Math.max(res.bench, BENCH.top - a[1]);
     }
   }
-  for (const k of ['shoulder', 'hip', 'knee', 'sole', 'grip', 'bench']) res[k] = +res[k].toFixed(3);
+  for (const k of ['shoulder', 'hip', 'knee', 'neck', 'sole', 'grip', 'bench']) res[k] = +res[k].toFixed(3);
   return res;
 }
 
@@ -594,7 +604,7 @@ function attachAnat(g) {
   const roles = g.cfg.roles;
   g.setColors = () => {
     const c = new THREE.Color(), arr = col.array;
-    const pick = gr => gr.mat === 'b' ? PAL.bone : gr.mat === 't' ? PAL.tissue : roles[gr.role] === 1 ? PAL.hot : roles[gr.role] === 2 ? PAL.sec : PAL.mus;
+    const pick = gr => gr.mat === 'b' ? PAL.bone : gr.mat === 't' ? PAL.tissue : PAL.head[gr.mat] ? PAL.head[gr.mat] : roles[gr.role] === 1 ? PAL.hot : roles[gr.role] === 2 ? PAL.sec : PAL.mus;
     /* mỗi nhóm cơ không tô màu lệch sáng/tối nhẹ để đọc được ranh giới giữa các cơ */
     const lut = d.groups.map((gr, j) => { c.copy(pick(gr)); if (gr.mat === 'm' && !roles[gr.role]) c.multiplyScalar(1 + ((j * 7) % 5 - 2) * .045); return [c.r, c.g, c.b].map(v => Math.round(Math.min(1, v) * 255)); });
     for (let i = 0; i < d.nv; i++) { const l = lut[d.gid[i]]; arr[i * 3] = l[0]; arr[i * 3 + 1] = l[1]; arr[i * 3 + 2] = l[2]; }
@@ -831,6 +841,7 @@ function init() {
   API.setView = (id, v) => API.figs[id] && setView(API.figs[id], v);
   const FA_ = id => { const F = API.figs[id]; return F && F.r && F.g && F.g.anat ? F : null; };
   API.isAnat = id => !!FA_(id);
+  API.parts = () => AN.d ? AN.d.m.parts.slice() : [];
   API.keys = id => { const F = FA_(id); return F ? F.g.muscles.slice() : []; };
   API.tris = id => FA_(id) ? AN.d.idx.length / 3 : 0;
   API.stretch = id => AN.d && CFG[id] ? stretch(CFG[id]) : null;

@@ -125,7 +125,7 @@ export function skinWeights(m, J, cb) {
       else a = (1 - ss(0.015, 0.14, ln.r)) * (1 - ss(0.12, 0.22, ln.tm)) * ss(-0.06, 0.04, ln.tm);
       put(0, 1 - a); put(B('ua', s), a);
     } else if (k === 'head') put(1, 1);
-    else if (k === 'neck' || k === 'torso') { put(0, inv(dT)); put(1, inv(dH) * (p[1] > 1.4 ? 1 : 0)); }
+    else if (k === 'neck' || k === 'torso' || k === 'skinhead') { put(0, inv(dT)); put(1, inv(dH) * (p[1] > 1.4 ? 1 : 0)); }
     else if (k === 'arm' || (k === 'cross' && p[1] > 1.1)) {
       put(0, inv(dT));
       let g = 1;

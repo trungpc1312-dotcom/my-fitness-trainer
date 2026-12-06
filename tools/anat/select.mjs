@@ -29,6 +29,11 @@ export const GROUPS = {
   fore: ['Cơ cẳng tay', '', 'm'],
   neck: ['Cơ cổ', '', 'm'],
   tissue: ['Gân, mạc', '', 't'],
+  skin: ['Da', '', 's'],
+  hair: ['Tóc', '', 'h'],
+  lip: ['Môi', '', 'l'],
+  sclera: ['Mắt', '', 'w'],
+  iris: ['Mắt', '', 'i'],
   bone: ['Xương', '', 'b'],
 };
 
@@ -74,7 +79,13 @@ export const PICK = [
   /* xương lộ */
   ['clavicle|scapula|manubrium|body of sternum|xiphoid process|hip bone|sacrum', 'bone', 'torso', .15],
   ['(eighth|ninth|tenth|eleventh|twelfth) thoracic vertebra|(first|second|third|fourth|fifth) lumbar vertebra|seventh cervical vertebra|first thoracic vertebra', 'bone', 'torso', .07],
-  ['frontal bone|parietal bone|occipital bone|temporal bone|zygomatic bone|maxilla|mandible|nasal bone|sphenoid bone', 'bone', 'head', .12],
+  /* đầu có da (thay sọ lộ xương): da cắt phần đầu + cổ trên, tai, tóc, lông mày, môi, mống mắt */
+  ['skin', 'skin', 'skinhead', .85],
+  ['external ear', 'skin', 'head', .45],
+  ['hair of head', 'hair', 'head', .25],
+  ['eyebrow', 'hair', 'head', .1],
+  ['lip', 'lip', 'head', 1.25],
+  ['iris', 'iris', 'head', .12],
   ['humerus|ulna|radius', 'bone', 'arm', .3],
   ['scaphoid|lunate|triquetral|pisiform|trapezium|trapezoid|capitate|hamate|(first|second|third|fourth|fifth) metacarpal bone|(proximal|middle|distal) phalanx of (thumb|index finger|middle finger|ring finger|little finger)', 'bone', 'arm', .18],
   ['femur|patella|tibia|fibula', 'bone', 'leg', .3],
