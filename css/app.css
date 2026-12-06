@@ -153,3 +153,9 @@ figure.anim.zm .stage.two>div:first-child .vw{left:0}
 .lg .lr:has(.set.on) .ltag{color:var(--hot)}
 .lg .set.on{color:var(--on-hot,#fff)}
 /* /B */
+
+/* fix: thanh đồng hồ không tràn ngang trên 360–390px */
+.timer{overflow:hidden;gap:8px}.timer .t{min-width:72px;font-size:28px}.timer .l{font-size:13px}
+.timer .ghost{padding:0 10px;flex:none}
+.meta span{white-space:normal;max-width:100%}.mini li{flex-wrap:wrap}.mini li span{white-space:normal}
+/* /fix */

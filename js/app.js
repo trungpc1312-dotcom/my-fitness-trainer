@@ -626,6 +626,7 @@ const $=s=>document.querySelector(s);
 const r=x=>Math.max(0,Math.round(x/2.5)*2.5);
 function kg(x,u=''){const v=r(x);return String(v).replace('.',',')+' kg'+u}
 const TEST=/[?&]test\b/.test(location.search),PFX=TEST?'test:':'';
+const TODAY=(TEST&&(location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})\b/)||[])[1])||(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date());
 const load=k=>{try{return JSON.parse(localStorage.getItem(PFX+k))||{}}catch(e){return {}}};
 const save=(k,v)=>{try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -736,7 +737,7 @@ const start=(sec,label)=>{clearInterval(iv);left=sec;$('#tt').textContent=fmt(le
 
 VIEWS.forEach(V=>{
  const root=$('#v-'+V.key),q=s=>root.querySelector(s),EX=V.ex,P=V.key[0];
- const done=load(V.store+'-done');
+ const done=load(V.store+'-done');if(done._d!==TODAY){for(const k in done)delete done[k];done._d=TODAY}
  q('.tl').innerHTML=EX.map(e=>`<button type="button" class="${e.k}" style="--d:${e.d}" data-to="${P}-${e.id}" aria-label="${esc(e.n)}, phút ${e.t}">${e.k==='s'?'':e.id.toUpperCase()}</button>`).join('');
  q('.list').innerHTML=EX.map(e=>`<article class="ex" id="${P}-${e.id}">
 <div class="min">${e.t}'<small>${e.d} phút</small></div>
@@ -769,7 +770,7 @@ ${e.safe?`<p class="safe">${e.safe}</p>`:''}
   if(ev.target.classList.contains('bw')){document.querySelectorAll('.bw').forEach(i=>{if(i!==ev.target)i.value=ev.target.value});save('gym-bw',{bw:ev.target.value.slice(0,8)})}
   save('nguc60-calc',{bk:$('#n-bk').value.slice(0,8),br:$('#n-br').value.slice(0,8)});save('bung20-calc',{ck:$('#b-ck').value.slice(0,8)});save('taysau15-calc',{pd:$('#t-pd').value.slice(0,8)});save('vai40-calc',{sp:$('#v-sp').value.slice(0,8)});save('taytruoc15-calc',{c:$('#tt-c').value.slice(0,8)});save('chan60-calc',{sq:$('#c-sq').value.slice(0,8)});save('lung60-calc',{row:$('#l-row').value.slice(0,8),pu:$('#l-pu').value.slice(0,4)});
   VIEWS.forEach(x=>x.paintLoad&&x.paintLoad())});
- q('.reset').addEventListener('click',()=>{for(const k in done)delete done[k];save(V.store+'-done',done);paint();stop()});
+ q('.reset').addEventListener('click',()=>{for(const k in done)delete done[k];done._d=TODAY;save(V.store+'-done',done);paint();stop()});
 });
 
 $('#tplus').addEventListener('click',()=>{left+=15;$('#tt').textContent=fmt(left);if(!iv){$('#timer').classList.remove('done');iv=setInterval(tick,1000)}});
