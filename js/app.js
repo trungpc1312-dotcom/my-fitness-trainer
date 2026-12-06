@@ -736,7 +736,7 @@ const start=(sec,label)=>{clearInterval(iv);left=sec;$('#tt').textContent=fmt(le
 
 VIEWS.forEach(V=>{
  const root=$('#v-'+V.key),q=s=>root.querySelector(s),EX=V.ex,P=V.key[0];
- const done=load(V.store+'-done'),kgs=load(V.store+'-kg');
+ const done=load(V.store+'-done');
  q('.tl').innerHTML=EX.map(e=>`<button type="button" class="${e.k}" style="--d:${e.d}" data-to="${P}-${e.id}" aria-label="${esc(e.n)}, phút ${e.t}">${e.k==='s'?'':e.id.toUpperCase()}</button>`).join('');
  q('.list').innerHTML=EX.map(e=>`<article class="ex" id="${P}-${e.id}">
 <div class="min">${e.t}'<small>${e.d} phút</small></div>
@@ -749,7 +749,7 @@ ${figHtml(V.key,e,P)}
 ${e.err.length?`<details><summary>Lỗi hay gặp</summary><ul>${e.err.map(x=>`<li>${x[0]} <i>→ ${x[1]}</i></li>`).join('')}</ul></details>`:''}
 ${e.safe?`<p class="safe">${e.safe}</p>`:''}
 <div class="track">${e.sets.map((s,i)=>`<button type="button" class="set${i<(e.warm||0)?' w':''}" data-ex="${e.id}" data-i="${i}" aria-pressed="false">${s}<small data-w="${e.id}-${i}"></small></button>`).join('')}
-${V.kgIds.includes(e.id)?`<label class="kg">Thực tế<input inputmode="decimal" data-kg="${e.id}" value="${esc(kgs[e.id]||'')}" placeholder="—"></label>`:''}</div>${e.ln?`<p class="lnote">${e.ln}</p>`:''}
+</div>${e.ln?`<p class="lnote">${e.ln}</p>`:''}
 </div></article>`).join('');
  V.paintLoad=()=>{const a=V.args();V.show(a);EX.forEach(e=>{if(!e.ld)return;const L=V.ld(e,a);L.forEach((v,i)=>{const el=q(`[data-w="${e.id}-${i}"]`);if(el)el.textContent=v});const m=q(`[data-mw="${e.id}"]`);if(m){const v=L[e.warm||0]||L[0];m.textContent=v;m.parentNode.firstChild.textContent=/kg/.test(v)?'Tạ ':'Mức '}});const cs=q('.csum');if(cs)cs.textContent=V.sum?V.sum(a):`${vn(bwOf())} kg`};
  V.paintLoad();
@@ -765,7 +765,6 @@ ${V.kgIds.includes(e.id)?`<label class="kg">Thực tế<input inputmode="decimal
    if(e.timer)start(e.rest,`${e.timer} · ${e.sets[i]}`);
    else if(last&&!nx)stop();
    else start(e.rest,last&&nx?`Nghỉ · tiếp theo: ${nx.n}`:`Nghỉ · ${e.n}`);}});
- q('.list').addEventListener('input',ev=>{const k=ev.target.dataset.kg;if(!k)return;kgs[k]=ev.target.value.slice(0,12);save(V.store+'-kg',kgs)});
  q('.calc').addEventListener('input',ev=>{
   if(ev.target.classList.contains('bw')){document.querySelectorAll('.bw').forEach(i=>{if(i!==ev.target)i.value=ev.target.value});save('gym-bw',{bw:ev.target.value.slice(0,8)})}
   save('nguc60-calc',{bk:$('#n-bk').value.slice(0,8),br:$('#n-br').value.slice(0,8)});save('bung20-calc',{ck:$('#b-ck').value.slice(0,8)});save('taysau15-calc',{pd:$('#t-pd').value.slice(0,8)});save('vai40-calc',{sp:$('#v-sp').value.slice(0,8)});save('taytruoc15-calc',{c:$('#tt-c').value.slice(0,8)});save('chan60-calc',{sq:$('#c-sq').value.slice(0,8)});save('lung60-calc',{row:$('#l-row').value.slice(0,8),pu:$('#l-pu').value.slice(0,4)});
