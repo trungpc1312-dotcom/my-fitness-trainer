@@ -1,6 +1,6 @@
 /* Service worker của My Fitness Trainer.
    Đổi VERSION mỗi khi file app đổi để điện thoại tải bản mới. */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const APP = 'mft-app-' + VERSION;
 const FONTS = 'mft-fonts-v1';
 const ASSETS = [

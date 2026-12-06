@@ -31,6 +31,8 @@ export const GROUPS = {
   tissue: ['Gân, mạc', '', 't'],
   skin: ['Da', '', 's'],
   hair: ['Tóc', '', 'h'],
+  ear: ['Tai', '', 's'],
+  shorts: ['Quần', '', 'q'],
   lip: ['Môi', '', 'l'],
   sclera: ['Mắt', '', 'w'],
   iris: ['Mắt', '', 'i'],
@@ -80,12 +82,12 @@ export const PICK = [
   ['clavicle|scapula|manubrium|body of sternum|xiphoid process|hip bone|sacrum', 'bone', 'torso', .15],
   ['(eighth|ninth|tenth|eleventh|twelfth) thoracic vertebra|(first|second|third|fourth|fifth) lumbar vertebra|seventh cervical vertebra|first thoracic vertebra', 'bone', 'torso', .07],
   /* đầu có da (thay sọ lộ xương): da cắt phần đầu + cổ trên, tai, tóc, lông mày, môi, mống mắt */
-  ['skin', 'skin', 'skinhead', .85],
-  ['external ear', 'skin', 'head', .45],
+  ['external ear', 'ear', 'head', .45],
   ['hair of head', 'hair', 'head', .25],
   ['eyebrow', 'hair', 'head', .1],
   ['lip', 'lip', 'head', 1.25],
   ['iris', 'iris', 'head', .12],
+  ['frontal bone|parietal bone|occipital bone|temporal bone|zygomatic bone|maxilla|mandible|nasal bone|sphenoid bone', 'bone', 'head', .3],
   ['humerus|ulna|radius', 'bone', 'arm', .3],
   ['scaphoid|lunate|triquetral|pisiform|trapezium|trapezoid|capitate|hamate|(first|second|third|fourth|fifth) metacarpal bone|(proximal|middle|distal) phalanx of (thumb|index finger|middle finger|ring finger|little finger)', 'bone', 'arm', .18],
   ['femur|patella|tibia|fibula', 'bone', 'leg', .3],
@@ -95,3 +97,8 @@ export const PICK = [
 export function norm(name) {
   return name.replace(/\b(left|right)\b/ig, '').replace(/\s+/g, ' ').trim();
 }
+
+/* lớp chỉ dùng để vẽ (còn lại là lớp nguồn: cơ, xương — không vẽ, chỉ để bọc da và chuyển trọng số) */
+export const RENDER = new Set(['hair', 'iris', 'ear', 'lip']);
+/* xương nằm sát dưới da (da bám theo): xương đòn, xương bánh chè, mặt trước xương chày, mỏm khuỷu, mào chậu, xương ức */
+export const BONE_TGT = /^(clavicle|patella|tibia|ulna|hip bone|manubrium|body of sternum|seventh cervical vertebra)$/i;
