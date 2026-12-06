@@ -37,3 +37,5 @@ Test xanh ở 360px và 390px, đối chiếu đủ tiêu chí "Khi… thì…" 
 - Trước khi đẩy lên `main`: fetch lại `main`, ghép, chạy lại test rồi mới đẩy.
 - Ghép xung đột kiểu "nối thêm" (giữ cả hai bên) có thể làm sống lại dòng CSS cũ đã xoá — ghép xong phải rà lại diff.
 - Cảm ứng không bắn `click` sau khi vuốt: cờ chặn click phải tự xoá ở lần `pointerdown` kế tiếp.
+- Bộ test đầy đủ ~20 phút với 1 worker: chạy nền phải đặt timeout dài (hoặc `--workers=3`). Test `explore.spec.js:315` (thanh đồng hồ) chập chờn khi chạy song song nặng; chạy riêng thì xanh.
+- Mô hình giải phẫu dựng lại bằng `node tools/anat/build.mjs <thư mục BodyParts3D>`; dữ liệu thô không commit.
