@@ -88,6 +88,29 @@ test('đầu có da (không còn sọ lộ xương): có lưới da, tóc, mắt
   expect(errs).toEqual([]);
 });
 
+test('vai giữa giữ khối tròn khi tay ngang vai (nâng tạ sang ngang); vai không dẹt ở 2 bài kia', async ({ page }) => {
+  const { errs, gl } = await open(page);
+  test.skip(!gl, 'không có WebGL');
+  const s = SAMPLES[1];
+  const f = await show(page, s);
+  await freeze(page, f);
+  const px = {};
+  for (const v of ['f', 'b']) for (const k of [0, 1]) {
+    await page.evaluate(([id, k, v]) => { window.MFT.fig3d.phase(id, k); window.MFT.fig3d.setView(id, v); }, [s.id, k, v]);
+    await page.waitForTimeout(500);
+    px[v + k] = (await page.evaluate(id => window.MFT.fig3d.seen(id), s.id)).sdelt || 0;
+  }
+  console.log('vai giữa (điểm ảnh)', JSON.stringify(px));
+  for (const v of ['f', 'b']) expect(px[v + 1], `nhìn ${v}: vai giữa lúc tay ngang còn ${px[v + 1]} so với ${px[v + 0]}`).toBeGreaterThanOrEqual(px[v + 0] * 0.7);
+  for (const id of ['vai|b', 'nguc|b', 'chan|a']) {
+    const b = await page.evaluate(id => [0, .5, 1].map(k => window.MFT.fig3d.bulk(id, 'sdelt', k)), id);
+    console.log('độ dày delta', id, JSON.stringify(b));
+    for (const x of b) expect(x, id + ' khối delta dẹt').toBeGreaterThanOrEqual(b[0] * 0.75);
+    expect((await page.evaluate(id => window.MFT.fig3d.stretch(id), id)).shoulder).toBeLessThanOrEqual(2.5);
+  }
+  expect(errs).toEqual([]);
+});
+
 test('14: hết một lượt — tay cầm tạ, chân trên sàn, cơ không rách/kéo dài bất thường ở vai, hông, gối', async ({ page }) => {
   const { errs, gl } = await open(page);
   test.skip(!gl, 'không có WebGL');

@@ -6,7 +6,7 @@ export const LIMB = ['ua', 'fa', 'faA', 'faB', 'hand', 'fing', 'th', 'sn', 'foot
 /* xương phụ "nửa góc" ở vai, hông, gối, khuỷu: xoay bằng nửa góc giữa hai đoạn kề nhau,
    giữ khối cơ quanh khớp không bị bóp dẹt khi gập/dang lớn */
 export const HELP = ['shH', 'hipH', 'knH', 'elH'];
-export const BONES = ['torso', 'head', ...LIMB.map(b => b + 'L'), ...LIMB.map(b => b + 'R'), ...HELP.flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR'];
+export const BONES = ['torso', 'head', ...LIMB.map(b => b + 'L'), ...LIMB.map(b => b + 'R'), ...HELP.flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR'];
 const B = (name, s) => BONES.indexOf(name + (s === 0 ? 'L' : 'R'));
 
 const r4 = v => v.map(x => +x.toFixed(4));
@@ -162,6 +162,11 @@ export function skinWeights(m, J, cb) {
       const tot = wa + wb, a = wb / tot, keep = Math.max(0, 1 - 2 * a) * tot / wa;
       As.forEach(A => { if (w.get(A)) w.set(A, w.get(A) * keep); });
       w.set(Bb, tot * Math.max(0, 2 * a - 1)); put(H, tot * (1 - Math.abs(2 * a - 1)));
+    }
+    /* cơ delta: phần theo cánh tay chuyển sang xương "delt" (= cánh tay + co ngắn/phình theo góc dang) */
+    if (m.key === 'sdelt') { /* vai giữa: một khối theo xương "delt" (cứng, co/phình), chỉ đầu bám tận chuyển dần sang cánh tay */
+      const tq = lineD(p, J.sh[s], J.el[s]).tm, f = 1 - ss(0.09, 0.15, tq);
+      w.clear(); put(B('delt', s), f); put(B('ua', s), 1 - f);
     }
     const arr = [...w.entries()].filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
     let sum = arr.reduce((a, e) => a + e[1], 0);

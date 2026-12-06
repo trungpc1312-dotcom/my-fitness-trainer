@@ -387,7 +387,9 @@ function check(cfg) {
    vendor/anat/body.json + body.bin do tools/anat/build.mjs tạo: lưới cơ nông + xương lộ + cơ xô dựng thêm,
    đã có trọng số skin theo 20 xương. Tải bất đồng bộ; trong lúc tải / tải lỗi thì dùng người khối. */
 const AN = { st: 'idle', d: null, p: null };
-const CURL = rad(88); /* các ngón gập quanh thanh/tay cầm */
+const CURL = rad(88);
+const DELT = { k: .3, ax: .6, f: .7 }; /* độ phình tối đa quanh trục, tỉ lệ co dọc trục, phần góc cánh tay mà khối vai giữa theo */
+const _ex = [0, 0]; /* các ngón gập quanh thanh/tay cầm */
 function loadAnat() {
   if (AN.p) return AN.p;
   AN.st = 'loading';
@@ -402,7 +404,7 @@ const basis = (o, x, y, z) => new THREE.Matrix4().makeBasis(x, y, z).setPosition
 function armFrame(o, along, h) { const x = h.clone().addScaledVector(along, -h.dot(along)).normalize(); return basis(o, x, along, x.clone().cross(along)); }
 const BI = name => ANAT_BONES.indexOf(name);
 const ANAT_BONES = ['torso', 'head', ...['L', 'R'].flatMap(s => ['ua', 'fa', 'faA', 'faB', 'hand', 'fing', 'th', 'sn', 'foot'].map(b => b + s)),
-  ...['shH', 'hipH', 'knH', 'elH'].flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR'];
+  ...['shH', 'hipH', 'knH', 'elH'].flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR'];
 /* xương nửa góc: [tên, xương gần, xương xa, khớp (khoá trong joints / J)] */
 const HELPERS = [['shH', 'clav', 'ua', 'sh', 'sh'], ['hipH', 'torso', 'th', 'hip', 'hp'], ['knH', 'th', 'sn', 'kn', 'kn'], ['elH', 'ua', 'fa', 'el', 'el']];
 const LB = (b, i) => BI(b + (i ? 'R' : 'L'));
@@ -443,6 +445,11 @@ function parseAnat(m, buf) {
   R.inv = rest.map(r => r && SC.clone().multiply(r.clone().invert())); /* S · rest⁻¹ */
   R.hj = [0, 1].map(i => HELPERS.map(h => v(J[h[3]][i])));
   R.scj = [0, 1].map(i => v(J.scj[i])); R.sh = [0, 1].map(i => v(J.sh[i]));
+  /* ma trận co/phình delta trong không gian nghỉ: trục y = trục cánh tay, gốc ở khớp vai */
+  R.deltS = [0, 1].map(i => {
+    const F = rest[LB('ua', i)], Fi = F.clone().invert(), m = new THREE.Matrix4(), S = new THREE.Matrix4();
+    return e => { S.makeScale(1 + e, 1 - e * DELT.ax, 1 + e); return m.multiplyMatrices(F, S).multiply(Fi); };
+  });
   R.faRestT = [0, 1].map(i => new THREE.Matrix3().setFromMatrix4(rest[LB('fa', i)]).transpose());
   /* đỉnh theo vùng (để kiểm tra độ giãn) + cạnh tam giác trong vùng */
   const P3 = i => V(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
@@ -506,6 +513,7 @@ function poseBones(J, out) {
     const ua = N(el.clone().sub(sh)), fa = N(wr.clone().sub(el));
     const h = hingeOf(ua, fa, R.h0[i], R.ua0[i], qt);
     set(LB('ua', i), armFrame(sh, ua, h));
+    _ex[i] = DELT.k * sstep(rad(20), rad(90), elev);
     const FA = armFrame(el, fa, h);
     /* xoay cẳng tay (sấp/ngửa) để lòng bàn tay hướng đúng chỗ cầm */
     let phi = 0;
@@ -536,6 +544,13 @@ function poseBones(J, out) {
       _qa.slerp(_qb, .5);
       const jp = h[4] === 'sh' ? _jsh[i] : h[4] === 'el' ? _jel[i] : J[h[4]][i];
       out[LB(h[0], i)].compose(jp, _qa, _hs.set(S3, S3, S3)).multiply(_ht.makeTranslation(-R.hj[i][j].x, -R.hj[i][j].y, -R.hj[i][j].z));
+      /* vai giữa: khối cứng xoay theo ~70% góc cánh tay so với đai vai (nằm chùm lên khớp vai thay vì bị ép dẹt trên đỉnh),
+         co ngắn dọc trục + phình nhẹ quanh trục (giữ thể tích) theo góc dang */
+      if (h[0] === 'shH') {
+        out[LB('clav', i)].decompose(_hp, _qa, _hs); out[LB('ua', i)].decompose(_hp, _qb, _hs);
+        _qa.slerp(_qb, DELT.f);
+        out[LB('delt', i)].compose(jp, _qa, _hs.set(S3, S3, S3)).multiply(_ht.makeTranslation(-R.sh[i].x, -R.sh[i].y, -R.sh[i].z)).multiply(R.deltS[i](_ex[i]));
+      }
     });
   }
   return out;
@@ -841,6 +856,24 @@ function init() {
   API.setView = (id, v) => API.figs[id] && setView(API.figs[id], v);
   const FA_ = id => { const F = API.figs[id]; return F && F.r && F.g && F.g.anat ? F : null; };
   API.isAnat = id => !!FA_(id);
+  /* đặt pha động tác (0 = đầu, 1 = cuối) khi đang tạm dừng — dùng cho test/ảnh kiểm tra */
+  API.phase = (id, k) => { const F = API.figs[id]; if (!F) return; const tp = F.a.cf.tp; F.a.el = k ? tp[0] + tp[1] + tp[2] / 2 : 0.001; F.dirty = true; kick(); };
+  /* độ dày khối cơ trên đỉnh khớp vai: phân vị 90% khoảng cách (vuông góc trục cánh tay) từ các đỉnh của nhóm `key`
+     nằm quanh chỏm xương cánh tay (lúc nghỉ cách tâm khớp -1…7 cm dọc trục) tới trục xương cánh tay (đơn vị engine) */
+  API.bulk = (id, key, k) => {
+    if (!AN.d || !CFG[id]) return 0;
+    const d = AN.d, R = d.R, gi = d.groups.findIndex(q => q.k === key), J = POSE[CFG[id].pose](k);
+    const mats = poseBones(J, ANAT_BONES.map(() => new THREE.Matrix4())), o = [0, 0, 0], ds = [];
+    for (let i = 0; i < d.nv; i++) {
+      if (d.gid[i] !== gi) continue;
+      const s = d.pos[i * 3] >= 0 ? 0 : 1, p = V(d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]);
+      const tm = p.clone().sub(R.sh[s]).dot(R.ua0[s]); if (tm < -.01 || tm > .07) continue;
+      skinV(i, mats, o); const q = V(o[0], o[1], o[2]).sub(_jsh[s]), ax = N(_jel[s].clone().sub(_jsh[s]));
+      ds.push(q.addScaledVector(ax, -q.dot(ax)).length());
+    }
+    ds.sort((a, b) => a - b); return ds.length ? +ds[Math.floor(ds.length * .9)].toFixed(2) : 0;
+  };
+
   API.parts = () => AN.d ? AN.d.m.parts.slice() : [];
   API.keys = id => { const F = FA_(id); return F ? F.g.muscles.slice() : []; };
   API.tris = id => FA_(id) ? AN.d.idx.length / 3 : 0;
