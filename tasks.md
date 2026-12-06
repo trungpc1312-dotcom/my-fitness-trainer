@@ -9,7 +9,8 @@
 - [ ] Reviewer: đối chiếu spec, xếp lỗi
 
 ## Giai đoạn 2
-- Gợi ý tạ buổi sau; đổi bài thay thế.
+- [ ] D (builder D, nhánh feat/d-progress): gợi ý tạ buổi sau — spec mục D, tiêu chí 8–10. Vùng file: `js/log.js` (logic điền sẵn + nhãn), khối CSS `/* D */`, `tests/progress.spec.js`.
+- [ ] E (builder E, nhánh feat/e-swap): đổi bài thay thế — spec mục E, tiêu chí 11–12. Vùng file: `js/alts.js` (dữ liệu bài thay), `js/swap.js`, khối CSS `/* E */`, thêm 2 thẻ script trong `index.html`, `sw.js` (ASSETS), `tests/swap.spec.js`. Dùng `MFT.log.rekey[view](exId, key2, e2, L)`, không sửa `js/log.js`.
 ## Giai đoạn 3
 - Sao lưu/xuất/nhập; 3D toàn bộ 44 bài.
 ## Giai đoạn 4

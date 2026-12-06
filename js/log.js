@@ -44,6 +44,7 @@
     const lastField = (key, i, t, f) => { const h = LOG[key]; if (!h) return null;
       const ds = Object.keys(h).filter(d => d < t && h[d][i] && h[d][i][f] != null).sort(); return ds.length ? h[ds[ds.length - 1]][i][f] : null; };
 
+    const API = M.log = { rekey: {}, rows: {}, today, show, kgVal, repVal, kgOf, lastOf, lastField, get data() { return LOG; } };
     M.VIEWS.forEach(V => {
       const root = document.getElementById('v-' + V.key); if (!root) return;
       const L0 = (e, a) => e.ld ? V.ld(e, a) : null;
@@ -67,16 +68,24 @@
           if (mode === 'kg') { R.kg = mk('lkg', 'decimal', unitOf(L)); lr.appendChild(R.kg); const x = document.createElement('span'); x.className = 'lx'; x.textContent = '×'; x.setAttribute('aria-hidden', 'true'); lr.appendChild(x); }
           R.rep = mk('lrep', 'numeric', mode === 'sec' ? 'Số giây' : 'Số rep'); R.rep.pattern = '[0-9]*'; lr.appendChild(R.rep);
           R.tag.className = 'ltag'; lr.appendChild(R.tag);
-          const td = (LOG[key] && LOG[key][t] || [])[i], last = td || lastOf(key, i, t);
-          if (last) { R.src = td ? 'hn' : 'lt'; fillSuggest(R, L);
-            const k = td ? td.k : lastField(key, i, t, 'k'), r = td ? td.r : lastField(key, i, t, 'r');
-            if (R.kg && k != null) R.kg.value = show(k); if (r != null) R.rep.value = show(r); }
-          else { R.src = 'de'; fillSuggest(R, L); }
-          paintTag(R); rows.push(R);
+          R.L = L; fill(R); rows.push(R);
         });
       });
+      // Điền sẵn một dòng: hôm nay → lần trước (theo từng trường) → đề xuất. Dùng lại khi đổi bài (rekey).
+      function fill(R) { const t = today(), L = R.L, td = (LOG[R.key] && LOG[R.key][t] || [])[R.i], last = td || lastOf(R.key, R.i, t);
+        R.bad = false; R.lr.classList.remove('bad'); [R.kg, R.rep].forEach(x => x && x.setAttribute('aria-invalid', 'false'));
+        if (last) { R.src = td ? 'hn' : 'lt'; fillSuggest(R, L);
+          const k = td ? td.k : lastField(R.key, R.i, t, 'k'), r = td ? td.r : lastField(R.key, R.i, t, 'r');
+          if (R.kg && k != null) R.kg.value = show(k); if (r != null) R.rep.value = show(r); }
+        else { R.src = 'de'; R.kg && (R.kg.value = ''); R.rep.value = ''; fillSuggest(R, L); }
+        paintTag(R); }
+      // API cho module khác (đổi bài): ghi log bài trong thẻ dưới khoá khác và điền lại.
+      // e2: dữ liệu bài thay (meta, warm, timer…); L: mảng mức tạ theo set của bài thay.
+      API.rekey[V.key] = (exId, key2, e2, L) => rows.filter(R => R.e.id === exId).forEach(R => {
+        R.key = key2 || (V.key + '.' + exId); if (e2) R.e2 = e2; else delete R.e2; R.L = L !== undefined ? L : L0(R.e, V.args()); fill(R); });
+      API.rows[V.key] = rows;
       function fillSuggest(R, L) { const s = L && (L[R.i] != null ? L[R.i] : L[L.length - 1]);
-        if (R.kg) R.kg.value = show(kgOf(s)); R.rep.value = show(repOf(R.e, R.i, s, R.mode)); }
+        if (R.kg) R.kg.value = show(kgOf(s)); R.rep.value = show(repOf(R.e2 || R.e, R.i, s, R.mode)); }
       function paintTag(R) { R.tag.textContent = R.bad ? 'sai số' : ({ hn: 'hôm nay', lt: 'lần trước', de: 'đề xuất' }[R.src] || ''); }
       // Đánh dấu ô sai (empty=true: ô trống cũng tính là sai, dùng khi bấm Xong).
       function check(R, empty) { let bad = false;
@@ -95,7 +104,7 @@
       // Mức tạ đề xuất đổi → ô "đề xuất" cập nhật, ô "lần trước"/đã sửa giữ nguyên.
       const orig = V.paintLoad;
       V.paintLoad = function () { const out = orig.apply(this, arguments);
-        try { const a = V.args(); rows.forEach(R => { if (R.src === 'de') fillSuggest(R, L0(R.e, a)); }); } catch (err) { /* giữ nguyên ô */ }
+        try { const a = V.args(); rows.forEach(R => { if (R.e2) return; R.L = L0(R.e, a); if (R.src === 'de') fillSuggest(R, R.L); }); } catch (err) { /* giữ nguyên ô */ }
         return out; };
 
       document.addEventListener('mft:set', ev => { const d = ev.detail || {}; if (d.view !== V.key) return;
