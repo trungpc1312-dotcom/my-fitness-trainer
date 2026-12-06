@@ -179,3 +179,10 @@ figure.anim.is3d .f3b .cv{display:inline-block}
 /* BUG-04: ô kg/rep nhập sai */
 .lg .lr input[aria-invalid=true]{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d}
 .lg .lr.bad.bad.bad .ltag{color:light-dark(#c62828,#ff6b6b)}
+/* D: gợi ý tạ buổi sau */
+.lg .ltag.lp{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;color:var(--hot-ink);text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.lg .ltag.lp-hold{color:var(--ink);font-weight:600}
+.lg .ltag.lp:focus-visible{outline:2px solid var(--hot);outline-offset:2px;border-radius:6px}
+.lwhy{margin:8px 0 0;padding:8px 10px;border-radius:10px;border-left:3px solid var(--hot);background:var(--hot2);color:var(--ink);font-size:14px;line-height:1.4}
+.lwhy[hidden]{display:none}
+/* /D */
