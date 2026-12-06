@@ -35,3 +35,5 @@ Test xanh ở 360px và 390px, đối chiếu đủ tiêu chí "Khi… thì…" 
 - Firestore không lưu mảng lồng mảng (từ dự án trước; app này chưa dùng Firestore).
 - Không đổi khổ màn hình trong test iPhone Safari giả lập.
 - Trước khi đẩy lên `main`: fetch lại `main`, ghép, chạy lại test rồi mới đẩy.
+- Ghép xung đột kiểu "nối thêm" (giữ cả hai bên) có thể làm sống lại dòng CSS cũ đã xoá — ghép xong phải rà lại diff.
+- Cảm ứng không bắn `click` sau khi vuốt: cờ chặn click phải tự xoá ở lần `pointerdown` kế tiếp.
