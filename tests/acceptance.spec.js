@@ -171,8 +171,7 @@ test.describe('Tiêu chí 3: chọn vàng chanh → mọi điểm nhấn vàng c
     expect(errs).toEqual([]);
   });
 
-  test('BUG-01 (Nặng) vàng chanh: khối bài chính trên dòng thời gian vẫn đỏ cam', async ({ page }) => {
-    test.fail(!SHOW_BUGS, 'BUG-01: css/app.css sau khối /A/ có .tl button.k{background:#ff4d2e} đè lên var(--hot)');
+  test('[đã sửa BUG-01] vàng chanh: khối bài chính trên dòng thời gian vẫn đỏ cam', async ({ page }) => {
     await page.goto('/?test');
     await page.getByRole('button', { name: 'Đổi màu' }).click();
     await page.getByRole('menuitemradio', { name: /Vàng chanh/ }).click();

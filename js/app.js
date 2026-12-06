@@ -770,7 +770,7 @@ ${e.safe?`<p class="safe">${e.safe}</p>`:''}
   if(ev.target.classList.contains('bw')){document.querySelectorAll('.bw').forEach(i=>{if(i!==ev.target)i.value=ev.target.value});save('gym-bw',{bw:ev.target.value.slice(0,8)})}
   save('nguc60-calc',{bk:$('#n-bk').value.slice(0,8),br:$('#n-br').value.slice(0,8)});save('bung20-calc',{ck:$('#b-ck').value.slice(0,8)});save('taysau15-calc',{pd:$('#t-pd').value.slice(0,8)});save('vai40-calc',{sp:$('#v-sp').value.slice(0,8)});save('taytruoc15-calc',{c:$('#tt-c').value.slice(0,8)});save('chan60-calc',{sq:$('#c-sq').value.slice(0,8)});save('lung60-calc',{row:$('#l-row').value.slice(0,8),pu:$('#l-pu').value.slice(0,4)});
   VIEWS.forEach(x=>x.paintLoad&&x.paintLoad())});
- q('.reset').addEventListener('click',()=>{for(const k in done)delete done[k];done._d=TODAY;save(V.store+'-done',done);paint();stop()});
+ q('.reset').addEventListener('click',()=>{for(const k in done){if(k==='_d'||!Array.isArray(done[k]))continue;done[k].forEach((on,i)=>{if(on)document.dispatchEvent(new CustomEvent('mft:set',{detail:{view:V.key,ex:k,i,done:false,btn:null}}))})}for(const k in done)delete done[k];done._d=TODAY;save(V.store+'-done',done);paint();stop()});
 });
 
 $('#tplus').addEventListener('click',()=>{left+=15;$('#tt').textContent=fmt(left);if(!iv){$('#timer').classList.remove('done');iv=setInterval(tick,1000)}});

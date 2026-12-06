@@ -388,6 +388,9 @@ function init() {
     wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', () => { st = null; });
     /* kéo xoay hoặc chạm trúng cơ thì không coi là chạm phóng to */
     wrap.addEventListener('click', e => { if (F.eat) { F.eat = false; e.stopPropagation(); e.preventDefault(); } });
+    // BUG-03: cảm ứng không bắn click sau khi vuốt → xoá cờ ở lần chạm kế tiếp và sau một nhịp ngắn.
+    wrap.addEventListener('pointerdown', () => { F.eat = false; }, true);
+    wrap.addEventListener('pointerup', () => { if (F.eat) setTimeout(() => { F.eat = false; }, 400); });
 
     syncMode();
     if (window.ResizeObserver) new ResizeObserver(() => { F.dirty = true; kick(); }).observe(stage);

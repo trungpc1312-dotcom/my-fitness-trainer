@@ -86,8 +86,7 @@ test('mọi nút và ô nhập đang hiện (trừ dòng thời gian) cao và r�
   expect(bad).toEqual([]);
 });
 
-test('BUG-06 (Vừa) nút trên dòng thời gian hẹp hơn 44px, khó bấm bằng ngón tay', async ({ page }) => {
-  test.fail(!SHOW_BUGS, 'BUG-06: các ô bài ngắn (A, E, khởi động, giãn cơ) chỉ rộng ~20–41px ở 360–390px');
+test('[đã sửa BUG-06] nút trên dòng thời gian hẹp hơn 44px, khó bấm bằng ngón tay', async ({ page }) => {
   await page.goto('/?test');
   await page.locator('#v-nguc .tl').scrollIntoViewIfNeeded();
   await snap(page, 'bug-06', { clip: { x: 0, y: 0, width: 360, height: 330 } });
@@ -128,8 +127,7 @@ test('đổi 3 màu: chữ trên nền nhấn và chữ màu nhấn vẫn đọc
   expect(low).toEqual([]);
 });
 
-test('BUG-02 (Vừa) màu vàng chanh trên nền sáng: nhãn "hôm nay" cạnh set đã xong gần như không đọc được', async ({ page }) => {
-  test.fail(!SHOW_BUGS, 'BUG-02: .lg .lr:has(.set.on) .ltag{color:var(--hot)} — vàng chanh #D4E600 trên trắng ≈ 1,4:1');
+test('[đã sửa BUG-02] màu vàng chanh trên nền sáng: nhãn "hôm nay" cạnh set đã xong gần như không đọc được', async ({ page }) => {
   await page.goto('/?test');
   await pickTheme(page, 'Vàng chanh');
   const row = page.locator('#n-b .lr[data-i="2"]');
@@ -199,9 +197,8 @@ test('đổi 2D/3D trong lúc phóng to: vẫn phóng to hết chiều ngang, h�
   await expect(fig).not.toHaveClass(/\bzm\b/);
 });
 
-test('BUG-03 (Vừa) sau khi vuốt xoay hình 3D bằng ngón tay, lần chạm kế tiếp bị nuốt (không phóng to)', async ({ page, browserName }) => {
+test('[đã sửa BUG-03] sau khi vuốt xoay hình 3D bằng ngón tay, lần chạm kế tiếp bị nuốt (không phóng to)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'cần CDP để giả lập vuốt cảm ứng');
-  test.fail(!SHOW_BUGS, 'BUG-03: fig3d.js đặt F.eat=true khi kéo, nhưng với cảm ứng trình duyệt không bắn click sau khi vuốt nên cờ không được xoá, nuốt mất lần chạm sau');
   await page.goto('/?test');
   await page.waitForFunction(() => window.MFT && window.MFT.fig3d && window.MFT.fig3d.ready);
   test.skip(!(await page.evaluate(() => window.MFT.fig3d.supported)), 'không có WebGL');
@@ -241,8 +238,7 @@ test('nhập kg có dấu phẩy "17,5": lưu 17.5, lần sau điền sẵn "17,
   expect((await page.evaluate(() => window.MFT.load('log')))['nguc.b']['2026-12-03'][2].k).toBe(20.5);
 });
 
-test('BUG-04 (Vừa) ô kg/rep để trống, số âm hoặc chữ: bấm Xong vẫn lưu, không báo; buổi sau ô bị trống', async ({ page }) => {
-  test.fail(!SHOW_BUGS, 'BUG-04: log.js toNum() biến giá trị sai thành null rồi vẫn lưu; ô không báo lỗi; buổi sau "lần trước" điền ô rỗng thay vì số cũ/đề xuất. Rep "8,5" cũng được nhận.');
+test('[đã sửa BUG-04] ô kg/rep để trống, số âm hoặc chữ: bấm Xong vẫn lưu, không báo; buổi sau ô bị trống', async ({ page }) => {
   await page.goto('/?test&today=2026-12-01');
   const row = page.locator('#n-b .lr[data-i="2"]');
   await row.locator('input.lkg').fill('-5');
@@ -261,8 +257,7 @@ test('BUG-04 (Vừa) ô kg/rep để trống, số âm hoặc chữ: bấm Xong 
     .toEqual({ flagged: true, kg2: true, rep2: true });
 });
 
-test('BUG-05 (Vừa) "Buổi mới" bỏ đánh dấu set nhưng bản ghi kg × rep hôm nay vẫn còn, nhãn vẫn "hôm nay"', async ({ page }) => {
-  test.fail(!SHOW_BUGS, 'BUG-05: nút .reset trong app.js không phát mft:set nên log.js không xoá/đổi trạng thái; sửa ô sau đó vẫn âm thầm ghi đè bản ghi');
+test('[đã sửa BUG-05] "Buổi mới" bỏ đánh dấu set nhưng bản ghi kg × rep hôm nay vẫn còn, nhãn vẫn "hôm nay"', async ({ page }) => {
   await page.goto('/?test&today=2026-12-01');
   const row = page.locator('#n-b .lr[data-i="2"]');
   await row.locator('button.set').click();

@@ -110,7 +110,7 @@ body.gym .ex{padding:18px 0}
 @media(max-width:600px){.gymbtn{padding:0 10px;font-size:13px}}
 
 .hd{padding-bottom:4px}.top.v{padding-top:8px}
-.tl button{flex:var(--d);background:#2c3038;border:0;border-radius:6px;color:#eef0f3;font:800 14px inherit;font-family:inherit;cursor:pointer;min-width:0;padding:0}
+.tl button{flex:var(--d) 0 44px;background:#2c3038;border:0;border-radius:6px;color:#eef0f3;font:800 14px inherit;font-family:inherit;cursor:pointer;min-width:44px;padding:0}
 .tl button.k{background:var(--hot);color:var(--on-hot)}.tl button.s{background:#454b55}
 
 /* A: pwa-theme-zoom */
@@ -173,3 +173,9 @@ figure.anim.is3d .f3b .cv{display:inline-block}
 .m3l.on{opacity:1}
 @media(max-width:360px){.f3b{gap:4px}.f3b button{padding:0 10px}}
 /* /C */
+
+/* BUG-06: ô dòng thời gian ≥44px, dư thì cuộn ngang */
+.tl{overflow-x:auto;scrollbar-width:none}.tl::-webkit-scrollbar{display:none}
+/* BUG-04: ô kg/rep nhập sai */
+.lg .lr input[aria-invalid=true]{border-color:#e5484d;box-shadow:0 0 0 1px #e5484d}
+.lg .lr.bad.bad.bad .ltag{color:light-dark(#c62828,#ff6b6b)}

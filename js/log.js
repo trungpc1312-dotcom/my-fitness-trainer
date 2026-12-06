@@ -10,6 +10,9 @@
     const fake = M.TEST && (location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})\b/) || [])[1];
     const today = () => { if (fake) return fake; const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
     const toNum = s => { const v = parseFloat(String(s || '').replace(',', '.')); return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null; };
+    // BUG-04: kg là số ≥ 0 (cho phép dấu phẩy); rep/giây là số nguyên 1–999. Sai → null + báo ô.
+    const kgVal = s => /^\s*\d{1,4}(?:[.,]\d{1,2})?\s*$/.test(String(s || '')) ? toNum(s) : null;
+    const repVal = s => { const m = String(s || '').match(/^\s*(\d{1,3})\s*$/); return m && +m[1] > 0 ? +m[1] : null; };
     const show = v => v == null ? '' : String(v).replace('.', ',');
     let LOG = M.load('log');
     const put = () => M.save('log', LOG);
@@ -37,6 +40,9 @@
     // Lần gần nhất TRƯỚC hôm nay cho đúng bài + set.
     const lastOf = (key, i, t) => { const h = LOG[key]; if (!h) return null;
       const ds = Object.keys(h).filter(d => d < t && h[d][i]).sort(); return ds.length ? h[ds[ds.length - 1]][i] : null; };
+    // Giá trị gần nhất khác rỗng của một trường (k hoặc r) trước ngày t.
+    const lastField = (key, i, t, f) => { const h = LOG[key]; if (!h) return null;
+      const ds = Object.keys(h).filter(d => d < t && h[d][i] && h[d][i][f] != null).sort(); return ds.length ? h[ds[ds.length - 1]][i][f] : null; };
 
     M.VIEWS.forEach(V => {
       const root = document.getElementById('v-' + V.key); if (!root) return;
@@ -62,18 +68,25 @@
           R.rep = mk('lrep', 'numeric', mode === 'sec' ? 'Số giây' : 'Số rep'); R.rep.pattern = '[0-9]*'; lr.appendChild(R.rep);
           R.tag.className = 'ltag'; lr.appendChild(R.tag);
           const td = (LOG[key] && LOG[key][t] || [])[i], last = td || lastOf(key, i, t);
-          if (last) { if (R.kg) R.kg.value = show(last.k); R.rep.value = show(last.r); R.src = td ? 'hn' : 'lt'; }
+          if (last) { R.src = td ? 'hn' : 'lt'; fillSuggest(R, L);
+            const k = td ? td.k : lastField(key, i, t, 'k'), r = td ? td.r : lastField(key, i, t, 'r');
+            if (R.kg && k != null) R.kg.value = show(k); if (r != null) R.rep.value = show(r); }
           else { R.src = 'de'; fillSuggest(R, L); }
           paintTag(R); rows.push(R);
         });
       });
       function fillSuggest(R, L) { const s = L && (L[R.i] != null ? L[R.i] : L[L.length - 1]);
         if (R.kg) R.kg.value = show(kgOf(s)); R.rep.value = show(repOf(R.e, R.i, s, R.mode)); }
-      function paintTag(R) { R.tag.textContent = { hn: 'hôm nay', lt: 'lần trước', de: 'đề xuất' }[R.src] || ''; }
+      function paintTag(R) { R.tag.textContent = R.bad ? 'sai số' : ({ hn: 'hôm nay', lt: 'lần trước', de: 'đề xuất' }[R.src] || ''); }
+      // Đánh dấu ô sai (empty=true: ô trống cũng tính là sai, dùng khi bấm Xong).
+      function check(R, empty) { let bad = false;
+        const f = (x, ok) => { const v = x.value.trim(), b = v ? !ok(v) : !!empty; x.setAttribute('aria-invalid', b ? 'true' : 'false'); bad = bad || b; };
+        if (R.kg) f(R.kg, v => kgVal(v) != null); f(R.rep, v => repVal(v) != null);
+        R.bad = bad; R.lr.classList.toggle('bad', bad); paintTag(R); return !bad; }
       const find = (ex, i) => rows.find(R => R.e.id === ex && R.i === i);
       const record = R => { const t = today(), h = LOG[R.key] || (LOG[R.key] = {}), arr = h[t] || (h[t] = []);
         while (arr.length < R.i) arr.push(0);
-        arr[R.i] = { k: R.kg ? toNum(R.kg.value) : null, r: toNum(R.rep.value), t: Math.round(Date.now() / 1000) }; put(); };
+        arr[R.i] = { k: R.kg ? kgVal(R.kg.value) : null, r: repVal(R.rep.value), t: Math.round(Date.now() / 1000) }; put(); };
       const drop = R => { const t = today(), h = LOG[R.key], arr = h && h[t]; if (!arr || !arr[R.i]) return;
         arr[R.i] = 0; while (arr.length && !arr[arr.length - 1]) arr.pop();
         if (!arr.length) delete h[t]; if (!Object.keys(h).length) delete LOG[R.key]; put(); };
@@ -87,11 +100,11 @@
 
       document.addEventListener('mft:set', ev => { const d = ev.detail || {}; if (d.view !== V.key) return;
         const R = find(d.ex, d.i); if (!R) return;
-        if (d.done) { record(R); R.src = 'hn'; } else { drop(R); R.src = 'u'; }
+        if (d.done) { check(R, true); record(R); R.src = 'hn'; } else { drop(R); R.src = 'u'; check(R, false); }
         paintTag(R); });
       root.addEventListener('input', ev => { const x = ev.target; if (!x.classList || !(x.classList.contains('lkg') || x.classList.contains('lrep'))) return;
         const lr = x.closest('.lr'), R = lr && find(lr.dataset.ex, +lr.dataset.i); if (!R) return;
-        if (hasToday(R)) record(R); else { R.src = 'u'; paintTag(R); } });
+        check(R, hasToday(R)); if (hasToday(R)) record(R); else { R.src = 'u'; paintTag(R); } });
     });
   };
   if (window.MFT) init(); else document.addEventListener('mft:ready', init);
