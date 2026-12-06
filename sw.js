@@ -1,6 +1,6 @@
 /* Service worker của My Fitness Trainer.
    Đổi VERSION mỗi khi file app đổi để điện thoại tải bản mới. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP = 'mft-app-' + VERSION;
 const FONTS = 'mft-fonts-v1';
 const ASSETS = [
@@ -15,6 +15,7 @@ const ASSETS = [
   // module của builder khác — thiếu file thì bỏ qua, không làm hỏng install
   'js/log.js',
   'js/fig3d.js',
+  'vendor/three/three.module.min.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
