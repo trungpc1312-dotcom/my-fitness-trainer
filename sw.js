@@ -1,6 +1,6 @@
 /* Service worker của My Fitness Trainer.
    Đổi VERSION mỗi khi file app đổi để điện thoại tải bản mới. */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const APP = 'mft-app-' + VERSION;
 const FONTS = 'mft-fonts-v1';
 const ASSETS = [
@@ -16,6 +16,9 @@ const ASSETS = [
   'js/log.js',
   'js/fig3d.js',
   'vendor/three/three.module.min.js',
+  // mô hình giải phẫu cho hình 3D (BodyParts3D, CC BY 4.0) — tuỳ chọn, lỗi thì hình 3D dùng người khối
+  'vendor/anat/body.json',
+  'vendor/anat/body.bin',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
