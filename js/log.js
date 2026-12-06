@@ -93,7 +93,7 @@
         return { dir: 'up', k: null, r, tag: T[0], why: mode === 'sec' ? `2 buổi liền giữ đủ ${hi} giây → tăng ${step} giây` : `2 buổi liền đủ ${hi} rep → tăng ${step} rep` };
       }
       if (short(S[0]) && short(S[1])) {
-        if (mode === 'kg') { let k = r2(Math.round(base * 0.9 / step) * step); if (k >= base) k = r2(base - step); k = Math.max(0, k);
+        if (mode === 'kg') { const ds = stepOf(e, L, mode, base * 0.9); /* giảm: bước theo mức sau khi giảm (máy 20 kg → 17,5) */ let k = r2(Math.round(base * 0.9 / ds) * ds); if (k >= base) k = r2(base - ds); k = Math.max(0, k);
           return { dir: 'down', k, r: lo, tag: T[1], why: `2 buổi liền có set dưới ${lo} rep ở ${show(base)} kg → giảm 10%, còn ${show(k)} kg` }; }
         const r = Math.max(mode === 'sec' ? 5 : 1, base - step);
         return { dir: 'down', k: null, r, tag: T[1], why: mode === 'sec' ? `2 buổi liền giữ chưa tới ${lo} giây → giảm ${step} giây` : `2 buổi liền có set dưới ${lo} rep → giảm ${step} rep` };

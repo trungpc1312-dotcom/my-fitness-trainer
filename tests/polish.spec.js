@@ -165,3 +165,11 @@ test('hình bài giãn cơ (1 tư thế) chạy qua nửa nhịp không lỗi JS
   await page.evaluate(() => { const a = window.MFT.ANS.find(x => x.fig.dataset.a === 'vai|z'); a.el = 1.5; });
   await page.waitForTimeout(200);
 });
+
+test('máy 20 kg 2 buổi thiếu rep → giảm còn 17,5 (bước 2,5 dưới 20 kg)', async ({ page }) => {
+  await page.goto('/?test&today=2026-04-10');
+  await page.evaluate(() => { const set = () => ({ k: 20, r: 6, t: 1 }); window.MFT.save('log', { 'x.m': { '2026-04-01': [set(), set(), set()], '2026-04-05': [set(), set(), set()] } }); });
+  await page.goto('/?test&today=2026-04-10');
+  const d = await page.evaluate(() => window.MFT.log.decide('x.m', { n: 'Máy thử', eq: 'mach', warm: 0, meta: [['Set chính', '3 × 10–12']] }, ['20 kg', '20 kg', '20 kg'], 'kg', 3, '2026-04-10'));
+  expect(d.dir).toBe('down'); expect(d.k).toBe(17.5);
+});
