@@ -1,0 +1,28 @@
+{
+  "name": "my-fitness-trainer",
+  "version": "1.0.0",
+  "description": "PWA hướng dẫn tập gym (đang xây dựng).",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "serve": "http-server -p 4173 -c-1 ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trungpc1312-dotcom/my-fitness-trainer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/trungpc1312-dotcom/my-fitness-trainer/issues"
+  },
+  "homepage": "https://github.com/trungpc1312-dotcom/my-fitness-trainer#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "http-server": "^14.1.1"
+  },
+  "private": true
+}

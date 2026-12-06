@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Fitness Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4d2e"/></marker></defs></svg>
+<header class="band top hd"><div class="wrap"><h1>My Fitness Trainer</h1></div></header>
+<nav class="tabs" aria-label="Chọn buổi tập"><div class="tbi"><div class="tabin" role="tablist">
+<button type="button" role="tab" data-go="nguc" aria-selected="true">Ngực · 60'</button>
+<button type="button" role="tab" data-go="vai" aria-selected="false">Vai · 60'</button>
+<button type="button" role="tab" data-go="taysau" aria-selected="false">Tay sau · 15'</button>
+<button type="button" role="tab" data-go="lung" aria-selected="false">Lưng · 60'</button>
+<button type="button" role="tab" data-go="taytruoc" aria-selected="false">Tay trước · 15'</button>
+<button type="button" role="tab" data-go="chan" aria-selected="false">Chân · 60'</button>
+<button type="button" role="tab" data-go="bung" aria-selected="false">Bụng · 20'</button>
+</div><button type="button" class="gymbtn" id="gymbtn" aria-pressed="false">Chế độ tập</button></div></nav>
+
+<div class="view" id="v-nguc" data-view="nguc">
+<section class="band top v"><div class="wrap">
+<p>Dành cho người tập 2 năm, ngực nhỏ đều toàn bộ, tay sau hay đuối trước ngực. Kích hoạt ngực trước, đẩy nặng, rồi dồn bài cô lập để ngực làm việc thay tay sau. Bấm vào từng set khi xong để tự đếm giờ nghỉ.</p>
+<div class="tl" aria-label="Dòng thời gian buổi tập"></div>
+<div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
+<div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+</div></section>
+<main class="band"><div class="wrap">
+<details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
+<div class="cin">
+<label>Cân nặng (kg)<input class="bw" inputmode="decimal" value="71"></label>
+<label>Set đẩy tạ đòn gần nhất: tổng kg, gồm cả đòn (không bắt buộc)<span><input id="n-bk" inputmode="decimal" placeholder="kg" aria-label="Mức tạ"> × <input id="n-br" inputmode="numeric" placeholder="rep" aria-label="Số rep"></span></label>
+</div>
+<p class="orm">1RM đẩy tạ đòn ước tính<b id="n-orm">70 kg</b></p>
+<p class="note" id="n-ormn"></p>
+<p class="note">Mức tạ đề xuất hiện ngay trên nút từng set. Đây là điểm xuất phát: nếu set chính còn dư hơn 3 rep, tăng 2,5 kg ở set sau; nếu không đủ số rep tối thiểu, giảm 2,5 kg. Tạ đơn và máy ở mỗi phòng gym khác nhau, hãy chọn mức gần nhất.</p>
+</details>
+<section class="list" aria-label="Các bài tập ngực"></section>
+<section id="fix" style="padding-top:36px">
+<h2>Tay sau đuối trước ngực: sửa thế nào</h2>
+<p class="why">Khi tay sau mỏi trước, set dừng lại lúc ngực chưa được kích thích đủ. Phần lớn là do kỹ thuật đẩy, không phải do ngực "lười". Chỗ đáng kiểm tra đầu tiên là độ rộng tay cầm.</p>
+<div class="fix" id="grip"></div>
+<ol class="cues">
+<li><b>Cẳng tay thẳng đứng ở đáy</b>Tay cầm hẹp làm cẳng tay xiên vào trong, lực dồn sang tay sau. Mở rộng tay cầm tới khi nhìn từ chân lên, cẳng tay vuông góc với sàn.</li>
+<li><b>Khuỷu 45–60° so với thân</b>Ép khuỷu sát sườn là kiểu đẩy của tay sau; bè ngang 90° thì vai trước chịu tải và dễ đau vai.</li>
+<li><b>Khép và hạ bả vai trước khi gỡ tạ</b>Bả vai trôi lên làm vai trước và tay sau gánh thay. Ép bả vai xuống ghế, giữ suốt set.</li>
+<li><b>Bỏ cú khoá khuỷu cuối rep</b>Đoạn cuối biên độ chủ yếu là việc của tay sau. Dừng ở khoảng 90% rồi hạ tiếp, ngực không lúc nào được nghỉ.</li>
+<li><b>Nghĩ "ép hai bắp tay vào nhau"</b>Thay vì nghĩ đẩy tạ ra xa, hãy tưởng tượng kéo bắp tay trong về phía giữa ngực. Cách nghĩ này giúp tăng cảm nhận ngực rõ rệt khi tạ vừa phải.</li>
+<li><b>Không tập tay sau ngay trước ngày ngực</b>Tay sau còn mỏi từ hôm trước sẽ là điểm yếu đầu tiên. Xếp tay sau sau buổi ngực hoặc cách ít nhất 1 ngày.</li>
+</ol>
+</section>
+
+<section style="padding-top:40px">
+<h2>Từ 1 lên 2 buổi ngực mỗi tuần</h2>
+<p class="why">Đây có lẽ là thay đổi đáng giá nhất. Tín hiệu xây cơ sau mỗi buổi chỉ kéo dài khoảng 1–2 ngày; tập 1 lần/tuần nghĩa là phần lớn tuần ngực không được kích thích. Nghiên cứu tổng hợp cho thấy với cùng khối lượng, tập mỗi nhóm cơ 2 lần/tuần thường tăng cơ tốt hơn 1 lần. Giữ buổi 60 phút ở trên, thêm buổi B ngắn cách 2–3 ngày.</p>
+<div class="week" data-hl="T2,T6" aria-label="Ví dụ lịch tuần"></div>
+<p class="note">Lịch ví dụ, xếp lại theo lịch của bạn: chỉ cần 2 buổi ngực cách nhau ít nhất 48 giờ.</p>
+<h3 style="margin-top:20px">Buổi B · khoảng 25 phút</h3>
+<ul class="mini">
+<li>Đẩy tạ đơn ghế phẳng, hạ 3 giây<span>3 × 8–12 · nghỉ 2'</span></li>
+<li>Ép cáp từ cao xuống thấp (ngực giữa, dưới)<span>3 × 12–15 · nghỉ 75"</span></li>
+<li>Hít đất chậm, hạ 3 giây<span>2 × gần hết sức</span></li>
+</ul>
+</section>
+
+<section style="padding-top:40px">
+<h2>Tăng tạ thế nào cho ngực lớn lên</h2>
+<ul class="form">
+<li><b>Tăng tiến kép:</b> khi mọi set đã chạm mức rep cao nhất (vd. 3 × 8 ở đẩy tạ đòn) mà vẫn còn 1–2 rep, tuần sau tăng 2,5 kg (tạ đòn) hoặc 1–2 kg mỗi tạ đơn, rồi quay về mức rep thấp.</li>
+<li>Ghi số kg vào ô ở từng bài: trang này nhớ trên máy của bạn để tuần sau so.</li>
+<li>Sau 8–10 tuần, đo vòng ngực (ngang núm vú, thở ra bình thường) và chụp ảnh cùng góc để so sánh.</li>
+<li>Ăn đủ đạm, khoảng 1,6–2,2 g mỗi kg cân nặng mỗi ngày, và ăn dư nhẹ năng lượng; thiếu ăn thì chương trình nào cũng chậm.</li>
+</ul>
+</section>
+</div></main>
+</div>
+
+<div class="view" id="v-vai" data-view="vai" hidden>
+<section class="band top v"><div class="wrap">
+<p>Vai của bạn đã phát triển, và vai trước còn được tập nhiều qua 2 buổi ngực. Vì vậy buổi này dồn vào vai giữa (làm vai rộng ra) và vai sau (cân bằng với lượng đẩy lớn, giữ khớp vai khoẻ). Bấm vào từng set khi xong để tự đếm giờ nghỉ.</p>
+<div class="tl" aria-label="Dòng thời gian buổi tập"></div>
+<div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
+<div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+</div></section>
+<main class="band"><div class="wrap">
+<details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
+<div class="cin">
+<label>Cân nặng (kg)<input class="bw" inputmode="decimal" value="71"></label>
+<label>Đẩy vai tạ đơn: mức mỗi tay bạn đang dùng (không bắt buộc)<span><input id="v-sp" inputmode="decimal" placeholder="kg" aria-label="Mức đẩy vai tạ đơn mỗi tay"></span></label>
+</div>
+<p class="note" id="v-ormn"></p>
+<p class="note">Mức tạ đề xuất hiện ngay trên nút từng set. Nếu set còn dư hơn 3 rep, tăng 1–2,5 kg ở set sau; nếu không đủ số rep tối thiểu, giảm. Bài vai giữa và vai sau dùng tạ nhẹ: form sạch quan trọng hơn số kg.</p>
+</details>
+<section class="list" aria-label="Các bài tập vai"></section>
+
+<section style="padding-top:36px">
+<h2>Vai đã to: tập gì để không thừa</h2>
+<ol class="cues">
+<li><b>Bỏ bài nâng tạ ra trước</b>Vai trước đã làm việc nặng trong mọi bài đẩy ngực và đẩy vai. Thêm bài riêng chủ yếu làm mỏi vai trước, dễ làm yếu buổi ngực.</li>
+<li><b>Ưu tiên vai giữa</b>Vai giữa làm vai rộng ra nhìn từ phía trước, khiến eo trông nhỏ hơn. Cơ nhỏ, hồi phục nhanh: chịu được nhiều set với tạ nhẹ.</li>
+<li><b>Vai sau ít nhất bằng vai trước</b>Người tập đẩy nhiều thường thiếu vai sau, vai dễ bị kéo về trước, dáng gù. Mỗi buổi vai có 6 set vai sau.</li>
+<li><b>Nâng ngang: khuỷu dẫn đường, vai xa tai</b>Nhún vai là cơ cầu vai làm thay. Tạ nhẹ đi, hạ chậm 3 giây, dừng ở ngang vai.</li>
+</ol>
+<h3 style="margin-top:24px">Xếp buổi vai trong tuần</h3>
+<div class="week" data-hl="T4" aria-label="Ví dụ lịch tuần"></div>
+<p class="note">Lịch ví dụ: buổi vai 60 phút là một ngày riêng, đặt ở T4 để cách cả hai buổi ngực 48 giờ; chân chuyển sang T5. Đẩy vai làm mỏi vai trước và tay sau, nên không tập vai ngay trước ngày ngực.</p>
+</section>
+</div></main>
+</div>
+
+<div class="view" id="v-taysau" data-view="taysau" hidden>
+<section class="band top v"><div class="wrap">
+<p>Làm sau buổi ngực hoặc vào ngày tay, không làm ngay trước ngày ngực. Ba bài phủ đủ 3 đầu cơ tay sau, ưu tiên đầu dài (phần lớn nhất) bằng bài duỗi tay qua đầu. Bấm vào từng set khi xong để tự đếm giờ nghỉ.</p>
+<div class="tl" aria-label="Dòng thời gian buổi tập"></div>
+<div class="tlx"><span>0'</span><span>8'</span><span>15'</span></div>
+<div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+</div></section>
+<main class="band"><div class="wrap">
+<details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
+<div class="cin">
+<label>Cân nặng (kg)<input class="bw" inputmode="decimal" value="71"></label>
+<label>Đẩy cáp tay sau: mức bạn đang dùng (không bắt buộc)<span><input id="t-pd" inputmode="decimal" placeholder="kg" aria-label="Mức đẩy cáp tay sau"></span></label>
+</div>
+<p class="note" id="t-ormn"></p>
+<p class="note">Mức tạ đề xuất hiện ngay trên nút từng set. Nếu set còn dư hơn 3 rep, tăng 2,5 kg ở set sau; nếu không đủ 10 rep, giảm 2,5 kg. Máy cáp mỗi phòng gym nặng nhẹ khác nhau, buổi đầu hãy dò.</p>
+</details>
+<section class="list" aria-label="Các bài tập tay sau"></section>
+
+<section style="padding-top:36px">
+<h2>Xếp tay sau thế nào để không hại buổi ngực</h2>
+<p class="why">Tay sau đang là điểm đuối khi bạn đẩy ngực, nên tập cho nó khoẻ lên là đúng. Nhưng tay sau còn mỏi từ hôm trước sẽ lại cắt ngắn các set ngực. Vì vậy tập tay sau sau buổi ngực, hoặc ở ngày tay cách buổi ngực tiếp theo ít nhất 48 giờ.</p>
+<div class="week" data-hl="T2,T7" aria-label="Ví dụ lịch tuần"></div>
+<p class="note">Chọn một trong hai ngày đánh dấu, hoặc cả hai nếu muốn tay sau phát triển nhanh hơn. Không tập tay sau vào CN hay T5, ngay trước hai buổi ngực.</p>
+<h3 style="margin-top:20px">Tăng độ khó qua từng tuần</h3>
+<ul class="form">
+<li>Khi cả 3 set chạm 12 rep mà còn dư 1–2 rep, tăng 2,5 kg (cáp) hoặc 1–2 kg mỗi tạ đơn, rồi quay về 10 rep.</li>
+<li>Ghi số kg vào ô "Thực tế" ở từng bài để tuần sau so.</li>
+<li>Khuỷu đau nhói khi duỗi: giảm tạ, đổi dây thừng sang thanh chữ V, và bỏ bài nằm duỗi tay cho tới khi hết đau.</li>
+</ul>
+</section>
+</div></main>
+</div>
+
+<div class="view" id="v-lung" data-view="lung" hidden>
+<section class="band top v"><div class="wrap">
+<p>Một buổi lưng mỗi tuần, cân đối lưng rộng (xô) và lưng dày (lưng giữa). Có gập người kéo tạ đòn, không deadlift; lưng dưới được tập nhẹ bằng ghế La Mã. Bấm vào từng set khi xong để tự đếm giờ nghỉ.</p>
+<div class="tl" aria-label="Dòng thời gian buổi tập"></div>
+<div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
+<div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+</div></section>
+<main class="band"><div class="wrap">
+<details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
+<div class="cin">
+<label>Cân nặng (kg)<input class="bw" inputmode="decimal" value="71"></label>
+<label>Gập người kéo tạ đòn: tổng kg gồm cả đòn (không bắt buộc)<span><input id="l-row" inputmode="decimal" placeholder="kg" aria-label="Mức kéo tạ đòn"></span></label>
+<label>Số rep hít xà sạch tối đa hiện tại<span><input id="l-pu" inputmode="numeric" value="8" aria-label="Số rep hít xà tối đa"></span></label>
+</div>
+<p class="note" id="l-ormn"></p>
+<p class="note">Mức tạ đề xuất hiện ngay trên nút từng set. Nếu set còn dư hơn 3 rep, tăng 2,5 kg ở set sau; nếu không đủ số rep tối thiểu, giảm 2,5 kg. Máy và cáp mỗi phòng gym khác nhau, buổi đầu hãy dò.</p>
+</details>
+<section class="list" aria-label="Các bài tập lưng"></section>
+
+<section style="padding-top:36px">
+<h2>Lưng rộng và dày: kéo thế nào cho đúng</h2>
+<ol class="cues">
+<li><b>Kéo bằng khuỷu, tay chỉ là cái móc</b>Nghĩ tới việc đưa khuỷu đi, không phải kéo bằng bàn tay. Bắp tay sẽ bớt làm thay lưng.</li>
+<li><b>Lưng rộng: khuỷu về phía hông</b>Hít xà, kéo xô, kéo cáp thẳng tay: khuỷu đi xuống sát thân, về túi quần. Đây là đường kéo của cơ xô.</li>
+<li><b>Lưng dày: khuỷu ra sau, ép bả vai</b>Kéo tạ đòn, kéo cáp ngồi: khuỷu đi thẳng ra sau, cuối đường ép hai bả vai vào nhau 1 giây.</li>
+<li><b>Cho bả vai giãn hết ở đầu mỗi rep</b>Duỗi hết tay, để vai bị kéo ra trước hoặc lên trên, rồi mới kéo. Biên độ đầy đủ là nơi lưng lớn nhất.</li>
+<li><b>Tay nắm mỏi trước lưng: dùng dây kéo</b>Với hít xà và kéo tạ đòn ở set nặng, dây kéo (strap) giúp lưng làm tới cuối set thay vì dừng vì tay.</li>
+</ol>
+<h3 style="margin-top:24px">Xếp buổi lưng</h3>
+<div class="week" data-hl="T3" aria-label="Ví dụ lịch tuần"></div>
+<p class="note">Lưng ở T3, ngay sau Ngực A: hai buổi dùng nhóm cơ khác nhau nên không ảnh hưởng nhau. Tay trước 15 phút tập ngay sau buổi lưng này. T7 giờ chỉ còn tay và bụng.</p>
+<h3 style="margin-top:20px">Tăng độ khó qua từng tuần</h3>
+<ul class="form">
+<li><b>Hít xà:</b> làm được 4 × 8 sạch, đeo thêm 2,5 kg bằng đai; khi đeo tạ chưa có đai, kẹp tạ đơn giữa hai bàn chân.</li>
+<li><b>Kéo tạ đòn:</b> khi 3 set đạt 10 rep với lưng phẳng, tăng 1,25 kg mỗi bên.</li>
+<li><b>Máy và cáp:</b> khi cả 3 set chạm mức rep cao nhất còn dư 1–2 rep, tăng 2,5–5 kg.</li>
+</ul>
+</section>
+</div></main>
+</div>
+
+<div class="view" id="v-taytruoc" data-view="taytruoc" hidden>
+<section class="band top v"><div class="wrap">
+<p>Làm ngay sau buổi lưng: các bài kéo đã làm ấm bắp tay. Ưu tiên tay dày và cẳng tay: một bài cho đầu dài bắp tay, còn lại dồn vào cơ cánh tay và cơ cẳng tay. Bấm vào từng set khi xong để tự đếm giờ nghỉ.</p>
+<div class="tl" aria-label="Dòng thời gian buổi tập"></div>
+<div class="tlx"><span>0'</span><span>8'</span><span>15'</span></div>
+<div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+</div></section>
+<main class="band"><div class="wrap">
+<details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
+<div class="cin">
+<label>Cân nặng (kg)<input class="bw" inputmode="decimal" value="71"></label>
+<label>Cuốn tạ đơn đứng: mức mỗi tay bạn đang dùng (không bắt buộc)<span><input id="tt-c" inputmode="decimal" placeholder="kg" aria-label="Mức cuốn tạ đơn mỗi tay"></span></label>
+</div>
+<p class="note" id="tt-ormn"></p>
+<p class="note">Mức tạ đề xuất hiện ngay trên nút từng set. Nếu set còn dư hơn 3 rep, tăng 1–2 kg mỗi tay ở set sau; nếu không đủ số rep tối thiểu, giảm. Lưng vừa tập xong nên buổi đầu hãy dò.</p>
+</details>
+<section class="list" aria-label="Các bài tập tay trước"></section>
+
+<section style="padding-top:36px">
+<h2>Tay dày hơn chứ không chỉ cao đỉnh</h2>
+<ol class="cues">
+<li><b>Cơ cánh tay đẩy bắp tay lên</b>Nằm bên dưới bắp tay, cơ này to ra làm tay dày hơn khi nhìn từ bên hông. Nó làm việc nhiều nhất khi cầm tạ dọc (cuốn búa) hoặc úp tay.</li>
+<li><b>Cẳng tay cần bài riêng</b>Cuốn ngửa tay chủ yếu tập bắp tay. Cuốn búa và cuốn úp tay mới dồn tải vào cơ cẳng tay mặt trên.</li>
+<li><b>Hạ chậm, không lắc lưng</b>Bắp tay là cơ nhỏ: lắc lưng là lưng làm thay. Giảm tạ và hạ 2–3 giây mỗi rep.</li>
+<li><b>Tập sau lưng, không tập trước lưng</b>Bắp tay mỏi trước buổi lưng sẽ làm các bài kéo yếu đi, lưng bị tập thiếu.</li>
+</ol>
+<h3 style="margin-top:24px">Xếp lịch tay trước</h3>
+<div class="week" data-hl="T3" aria-label="Ví dụ lịch tuần"></div>
+<p class="note">Tập ngay sau buổi lưng T3. Muốn tay trước phát triển nhanh hơn thì thêm một lần nữa vào T7, cùng tay sau.</p>
+<h3 style="margin-top:20px">Tăng độ khó qua từng tuần</h3>
+<ul class="form">
+<li>Khi cả 3 set chạm mức rep cao nhất mà còn dư 1–2 rep, tăng 1–2 kg mỗi tay (tạ đơn) hoặc 2,5 kg (cáp), rồi quay về mức rep thấp.</li>
+<li>Ghi số kg vào ô "Thực tế" ở từng bài để tuần sau so.</li>
+<li>Đau nhói ở khuỷu hoặc cổ tay: giảm tạ, đổi sang thanh chữ EZ cho bài úp tay.</li>
+</ul>
+</section>
+</div></main>
+</div>
+
+<div class="view" id="v-chan" data-view="chan" hidden>
+<section class="band top v"><div class="wrap">
+<p>Ưu tiên đùi trước, đùi sau và bắp chân. Squat tạ đòn là bài chính, đùi sau dùng RDL tạ đơn và móc đùi cáp (phòng gym không có máy móc đùi). Bấm vào từng set khi xong để tự đếm giờ nghỉ.</p>
+<div class="tl" aria-label="Dòng thời gian buổi tập"></div>
+<div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
+<div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+</div></section>
+<main class="band"><div class="wrap">
+<details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
+<div class="cin">
+<label>Cân nặng (kg)<input class="bw" inputmode="decimal" value="71"></label>
+<label>Squat tạ đòn: tổng kg bạn dùng cho 6–8 rep, gồm cả đòn (không bắt buộc)<span><input id="c-sq" inputmode="decimal" placeholder="kg" aria-label="Mức squat"></span></label>
+</div>
+<p class="note" id="c-ormn"></p>
+<p class="note">Mức tạ đề xuất hiện ngay trên nút từng set. Nếu set còn dư hơn 3 rep, tăng 2,5 kg ở set sau; nếu không đủ số rep tối thiểu, giảm 2,5 kg. Máy mỗi phòng gym nặng nhẹ khác nhau, buổi đầu hãy dò.</p>
+</details>
+<section class="list" aria-label="Các bài tập chân"></section>
+
+<section style="padding-top:36px">
+<h2>Chân khoẻ, gối và lưng an toàn</h2>
+<ol class="cues">
+<li><b>Gối theo hướng mũi chân</b>Trong squat và đạp đùi, gối sụp vào trong là lỗi gây đau gối phổ biến nhất. Giảm tạ cho tới khi giữ được gối đúng hướng.</li>
+<li><b>Lưng dưới phẳng ở mọi bài</b>Squat xuống sâu tới đâu là tuỳ lúc lưng dưới còn phẳng. RDL dừng hạ khi lưng bắt đầu tròn.</li>
+<li><b>Đùi sau cần cả hai kiểu</b>RDL tập đùi sau lúc giãn dài ở hông, móc đùi tập lúc gập gối. Hai kiểu bổ sung cho nhau, nên buổi này có cả hai.</li>
+<li><b>Bắp chân cần dừng ở đáy</b>Gân gót đàn hồi như lò xo: nảy nhanh thì gân làm thay cơ. Dừng 2 giây ở đáy mỗi rep.</li>
+<li><b>Đau nhói gối hoặc lưng dưới: dừng bài đó</b>Mỗi bài có ghi bài thay thế. Mỏi và nóng cơ là bình thường, đau nhói ở khớp thì không.</li>
+</ol>
+<h3 style="margin-top:24px">Xếp buổi chân</h3>
+<div class="week" data-hl="T5" aria-label="Ví dụ lịch tuần"></div>
+<p class="note">Chân ở T5, bụng 20 phút tập ngay sau. Không tập bụng nặng trước buổi chân: thân mỏi thì khó giữ lưng phẳng khi squat.</p>
+<h3 style="margin-top:20px">Tăng độ khó qua từng tuần</h3>
+<ul class="form">
+<li><b>Squat:</b> khi 3 set đạt 8 rep còn dư 1–2 rep với form sạch, tăng 1,25 kg mỗi bên.</li>
+<li><b>RDL tạ đơn:</b> khi 3 set đạt 10 rep, tăng 2 kg mỗi tay.</li>
+<li><b>Máy và cáp:</b> khi cả 3 set chạm mức rep cao nhất còn dư 1–2 rep, tăng 2,5–5 kg.</li>
+<li>Ghi số kg vào ô "Thực tế" ở từng bài để tuần sau so.</li>
+</ul>
+</section>
+</div></main>
+</div>
+
+<div class="view" id="v-bung" data-view="bung" hidden>
+<section class="band top v"><div class="wrap">
+<p>Làm ở cuối buổi tập. Bài phủ đủ 4 việc của cơ bụng: giữ thân cứng, gập thân có tạ, cuộn hông và xoay chéo. Bấm vào từng set khi xong để tự đếm giờ nghỉ.</p>
+<div class="tl" aria-label="Dòng thời gian buổi tập"></div>
+<div class="tlx"><span>0'</span><span>10'</span><span>20'</span></div>
+<div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+</div></section>
+<main class="band"><div class="wrap">
+<details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
+<div class="cin">
+<label>Cân nặng (kg)<input class="bw" inputmode="decimal" value="71"></label>
+<label>Gập bụng cáp: mức bạn đang dùng (không bắt buộc)<span><input id="b-ck" inputmode="decimal" placeholder="kg" aria-label="Mức tạ gập bụng cáp"></span></label>
+</div>
+<p class="note" id="b-ormn"></p>
+<p class="note">Mức tạ đề xuất hiện ngay trên nút từng set. Nếu set còn dư hơn 3 rep, tăng 2,5 kg ở set sau; nếu không đủ số rep tối thiểu, giảm 2,5 kg. Máy cáp mỗi phòng gym nặng nhẹ khác nhau, buổi đầu hãy dò.</p>
+</details>
+<section class="list" aria-label="Các bài tập bụng"></section>
+<section style="padding-top:36px">
+<h2>Mỏi hông, đùi mà không thấy bụng: sửa thế nào</h2>
+<p class="why">Đây là lỗi phổ biến nhất khi tập bụng. Cơ gấp hông (nằm sâu ở đùi trước, bám vào cột sống lưng dưới) làm thay khi bạn gập ở khớp hông thay vì cuộn cột sống. Cơ bụng chỉ làm chính khi khoảng cách giữa xương sườn và xương chậu ngắn lại.</p>
+<ol class="cues">
+<li><b>Kéo sườn về phía hông</b>Gập bụng là cuộn cột sống từng đốt, lưng tròn lại. Hông giữ yên một chỗ, không ngồi lùi về sau.</li>
+<li><b>Cụp mông trước khi bắt đầu</b>Nghiêng xương chậu ra sau (cụp mông, bụng dưới siết) để lưng dưới không cong võng. Với bài nằm, lưng dưới phải ép sát sàn.</li>
+<li><b>Thở ra hết khi gập</b>Lúc thở hết hơi là lúc bụng co mạnh nhất. Nín hơi khi gập làm bụng phình ra thay vì co lại.</li>
+<li><b>Chậm, dừng 1 giây ở điểm co</b>Đà là kẻ thù của bài bụng. Nếu phải giật mới lên được, giảm tạ hoặc chuyển về mức dễ hơn.</li>
+<li><b>Nâng chân là cuộn hông, không phải đá chân</b>Chỉ đưa chân lên thì cơ gấp hông làm hết. Phải cuộn xương chậu lên về phía ngực ở cuối mỗi rep.</li>
+<li><b>Không kéo cổ</b>Tay chỉ để giữ dây hoặc đặt nhẹ. Cằm cách ngực khoảng một nắm tay.</li>
+</ol>
+</section>
+
+<section style="padding-top:40px">
+<h2>Muốn thấy múi bụng</h2>
+<p class="why">Bài tập làm cơ bụng dày và rõ khối hơn; còn nhìn thấy múi hay không chủ yếu phụ thuộc vào lớp mỡ phủ bên trên. Tập bụng không đốt mỡ riêng vùng bụng. Ở nam, múi bụng thường bắt đầu lộ rõ quanh mức 10–12% mỡ cơ thể, tuỳ người. Vì vậy: tập bụng như tập một nhóm cơ bình thường (có tạ, tăng dần), và kiểm soát ăn uống nếu muốn lộ múi.</p>
+<p class="why">Cơ bụng hồi phục nhanh: tập 2–3 buổi/tuần, cách nhau ít nhất 1 ngày, gắn vào cuối buổi tập chính.</p>
+<div class="week" data-hl="T5,T7" aria-label="Ví dụ lịch tuần"></div>
+<p class="note">Lịch ví dụ: bụng gắn vào T5 và T7. Muốn tập 3 buổi thì thêm T3. Không tập bụng nặng ngay trước ngày chân: thân mỏi thì khó giữ form khi gánh tạ.</p>
+</section>
+
+<section style="padding-top:40px">
+<h2>Tăng độ khó qua từng tuần</h2>
+<ul class="form">
+<li><b>Gập bụng cáp:</b> khi cả 3 set đạt 12 rep mà còn dư 1–2 rep, tăng 2,5–5 kg rồi quay về 10 rep.</li>
+<li><b>Nâng chân treo xà:</b> co gối 3 × 12 sạch sẽ, không đung đưa → chuyển sang duỗi thẳng chân, bắt đầu lại từ 6–8 rep.</li>
+<li><b>Gập xoay cáp chéo:</b> tăng 2,5 kg khi đạt 12 rep mỗi bên.</li>
+<li><b>Plank siết:</b> không kéo dài quá 30 giây; làm khó hơn bằng cách siết mạnh hơn và đặt khuỷu xa về phía trước.</li>
+<li><b>Bọ chết:</b> duỗi chậm hơn (3 giây) hoặc cầm tạ đĩa nhẹ 2,5–5 kg ở tay.</li>
+</ul>
+<p class="safe">Đau nhói lưng dưới khi tập: dừng bài đó. Lưng dưới chỉ được mỏi nhẹ, không được đau.</p>
+</section>
+</div></main>
+</div>
+
+<div class="timer" id="timer" role="status" aria-live="polite">
+<div class="t" id="tt">0:00</div><div class="l" id="tlbl">Nghỉ</div>
+<button class="ghost" id="tplus" type="button">+15"</button><button class="ghost" id="tskip" type="button">Bỏ qua</button>
+</div>
+
+<script src="js/app.js"></script>
+
+</body>
+</html>
