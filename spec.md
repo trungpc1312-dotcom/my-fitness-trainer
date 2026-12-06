@@ -33,3 +33,25 @@ Giữ nguyên từ trang cũ: 7 tab, nội dung bài tập, hình chuyển độ
 5. Khi bấm Xong một set thì đồng hồ nghỉ chạy như trang cũ.
 6. Khi chạm vào hình chuyển động thì hình phóng to hết chiều ngang, chạm lần nữa thì thu lại.
 7. Với 3 bài mẫu 3D: khi vuốt ngang trên hình thì hình xoay quanh người tập, dụng cụ xoay theo; chạy mượt trên điện thoại tầm trung.
+
+## Giai đoạn 2 (chờ duyệt)
+
+### D. Gợi ý tạ buổi sau
+- Chỉ tính set làm việc (bỏ set khởi động K1, K2) của bài có ghi kg × rep.
+- Tăng: 2 buổi liền, mọi set làm việc đạt rep trên của khoảng rep → buổi sau điền sẵn kg mới, rep về mức dưới.
+- Bước tăng theo dụng cụ: tạ đòn +1,25 kg mỗi bên; tạ đơn +2 kg; máy/cáp +5 kg. Bài không tạ (hít xà, plank…) tăng rep/giây thay cho kg.
+- Thiếu: 2 buổi liền có set dưới rep dưới → buổi sau giảm 10% (làm tròn theo bước dụng cụ). 1 buổi thiếu thì giữ tạ.
+- Nhãn cạnh ô: "↑ tăng tạ", "↓ giảm tạ", "giữ tạ". Chạm nhãn hiện lý do một câu.
+- Người dùng sửa ô thì dùng số người dùng nhập.
+
+### E. Đổi bài thay thế
+- Mỗi bài dùng máy, cáp hoặc tạ đòn có nút "Đổi bài" mở 2–3 bài thay cùng nhóm cơ, dùng dụng cụ phòng tập có (tạ đòn, ghế dốc, tạ đơn, cáp, máy).
+- Bài thay có tên, form, hít thở, khoảng rep, mức tạ gợi ý; hình dùng hình bài gốc gần nhất nếu chưa có hình riêng.
+- Chỉ đổi hôm nay; hôm sau quay lại bài gốc. kg × rep của bài thay lưu riêng, lần sau chọn lại bài đó thì điền sẵn số của bài đó.
+
+## Tiêu chí nghiệm thu giai đoạn 2
+8. Khi 2 buổi liền đẩy ngực tạ đòn cả 3 set đạt 8 rep (khoảng 6–8) ở 15 kg mỗi bên, thì buổi sau set làm việc điền sẵn 16,25 kg × 6 và nhãn "↑ tăng tạ".
+9. Khi chỉ 1 buổi đạt rep trên, thì buổi sau vẫn 15 kg, nhãn "giữ tạ".
+10. Khi 2 buổi liền có set dưới 6 rep ở 15 kg, thì buổi sau điền 13,75 kg, nhãn "↓ giảm tạ".
+11. Khi bấm "Đổi bài" ở bài máy ép ngực và chọn bài thay, thì thẻ hiện bài thay với form, hít thở, ô kg × rep; hôm sau thẻ trở lại bài gốc.
+12. Khi chọn lại bài thay đó vào buổi khác, thì ô điền sẵn số lần trước của bài thay.
