@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 
 const LEN = { t: 38, ua: 26, fa: 22, th: 34, sn: 33, hr: 8.5 };
-const MUS = { chest: 'Ngực lớn', fdelt: 'Vai trước', tri: 'Tay sau', sdelt: 'Vai giữa', traps: 'Cơ thang', quad: 'Đùi trước', glute: 'Mông', ham: 'Đùi sau', lowb: 'Lưng dưới' };
-const VW = { f: 'Nhìn chính diện', s: 'Nhìn ngang', t: 'Nhìn từ trên xuống', x: 'Xoay tự do' };
+const MUS = { chest: 'Ngực lớn', fdelt: 'Vai trước', tri: 'Tay sau', sdelt: 'Vai giữa', traps: 'Cơ thang', quad: 'Đùi trước', glute: 'Mông', ham: 'Đùi sau', lowb: 'Cơ dựng sống', lats: 'Cơ xô', rdelt: 'Vai sau', bi: 'Tay trước', calf: 'Bắp chân' };
+const VW = { b: 'Nhìn từ sau', f: 'Nhìn chính diện', s: 'Nhìn ngang', t: 'Nhìn từ trên xuống', x: 'Xoay tự do' };
 const ANK = 3; /* độ cao khớp cổ chân khi bàn chân đặt trên sàn */
 const BENCH = { top: 29, w: 10, z0: -58, z1: 54 };
 
@@ -183,7 +183,14 @@ function build(cfg) {
     pec: [0, 1].map(() => add(G.sph, mkey('chest'), 'chest')),
     fdelt: [0, 1].map(() => add(G.sph, mkey('fdelt'), 'fdelt')),
     sdelt: [0, 1].map(() => add(G.sph, mkey('sdelt'), 'sdelt')),
-    traps: add(G.sph, mkey('traps'), 'traps'), traps2: add(G.sph, mkey('traps'), 'traps'),
+    /* cơ thang: 2 bó trên (cổ → mỏm vai) + phần giữa/dưới hình thoi dọc cột sống */
+    traps: [0, 1].map(() => add(G.sph, mkey('traps'), 'traps')), traps2: add(G.sph, mkey('traps'), 'traps'),
+    lats: [0, 1].map(() => add(G.sph, mkey('lats'), 'lats')),
+    rdelt: [0, 1].map(() => add(G.sph, mkey('rdelt'), 'rdelt')),
+    scap: [0, 1].map(() => add(G.sph, 'body')), /* cơ dưới gai + tròn lớn trên xương bả vai */
+    gmed: [0, 1].map(() => add(G.sph, mkey('glute'), 'glute')),
+    bi: [0, 1].map(() => add(G.sph, mkey('bi'), 'bi')),
+    calf: [0, 1].map(() => add(G.sph, mkey('calf'), 'calf')),
     tri: [0, 1].map(() => add(G.sph, mkey('tri'), 'tri')),
     quad: [0, 1].map(() => add(G.sph, mkey('quad'), 'quad')),
     ham: [0, 1].map(() => add(G.sph, mkey('ham'), 'ham')),
@@ -255,27 +262,44 @@ function build(cfg) {
     placeSeg(B.neck, P(pc, u, 35), J.head);
     placeE(B.head, J.head, lf, u, fw, [7.8, 9, 8.6]);
     placeE(B.nose, P(J.head, fw, 8.6, u, -1), lf, fw, u.clone().negate(), [1, 1, 1]);
-    placeE(B.traps, P(pc, u, 37, fw, -3.5), lf, u, fw, [11, 4.5, 4]);
-    placeE(B.traps2, P(pc, u, 29, fw, -6.8), lf, u, fw, [7, 8, 3.2]);
+    /* thang giữa + dưới: hình thoi từ gáy xuống ngang đốt ngực 12 */
+    placeE(B.traps2, P(pc, u, 24.5, fw, -7.9), lf, u, fw, [7.2, 11.5, 2.5]);
     [1, -1].forEach((s, i) => {
       placeE(B.pec[i], P(pc, u, 28.5, fw, 7.7, lf, 7.4 * s), N(P(lf, fw, -.3 * s)), u, N(P(fw, lf, .3 * s)), [8.6, 5.4, 2.3]);
       /* cơ vai bám theo cánh tay: vai giữa ở mặt ngoài/trên, vai trước ở mặt trước */
       const ud = N(J.el[i].clone().sub(J.sh[i]));
       const ob = P(V(), lf, s, u, .5), out = ob.addScaledVector(ud, -ob.dot(ud)).normalize();
-      const fwp = fw.clone().addScaledVector(ud, -fw.dot(ud)).normalize();
+      const fwp = fw.clone().addScaledVector(ud, -fw.dot(ud)).normalize(), bkp = fwp.clone().negate();
       placeE(B.sdelt[i], P(J.sh[i], ud, 3.4, out, 3.3, u, .6), ...limbFrame(J.sh[i], J.el[i], out), [5, 7.6, 4.6]);
       placeE(B.fdelt[i], P(J.sh[i], ud, 4, fwp, 2.3, out, -1.2), ...limbFrame(J.sh[i], J.el[i], fwp), [3.6, 6.2, 3.3]);
-      placeE(B.glute[i], P(pc, u, -3, fw, -6.6, lf, 6 * s), lf, u, fw, [7, 7.5, 5.5]);
-      placeE(B.lowb[i], P(pc, u, 9, fw, -7.7, lf, 3.3 * s), lf, u, fw, [3, 9, 2.6]);
+      placeE(B.rdelt[i], P(J.sh[i], ud, 4, bkp, 2.3, out, -1.2), ...limbFrame(J.sh[i], J.el[i], bkp), [3.6, 6.2, 3.3]);
+      /* mặt phẳng nghiêng ra sau-ngoài: dùng cho cơ ôm quanh lưng */
+      const tilt = (k, yv) => { const z = N(P(fw, lf, -k * s)), y = N(yv.clone().addScaledVector(z, -yv.dot(z))); return [N(y.clone().cross(z)), y, z]; };
+      /* thang trên: dải dốc từ chân cổ ra mỏm vai, nằm sau cổ */
+      const nb = P(pc, u, 35.5, fw, -2.2, lf, 1.5 * s), td = J.sh[i].clone().sub(nb);
+      placeE(B.traps[i], P(lerpV(nb, J.sh[i], .48), u, 1.2, fw, -1.2), ...tilt(.15, N(td)), [2.6, td.length() * .55, 3.2]);
+      /* cơ xô: từ nách chéo xuống thắt lưng, tạo chữ V */
+      placeE(B.lats[i], P(pc, u, 18.5, fw, -5.6, lf, 10 * s), ...tilt(.55, N(P(u, lf, .38 * s))), [4.6, 13.5, 3.2]);
+      placeE(B.scap[i], P(pc, u, 26, fw, -7.6, lf, 8.2 * s), ...tilt(.35, u), [5, 5.5, 2.4]);
+      /* mông lớn thấp, rộng; mông nhỡ ở hông trên-ngoài */
+      placeE(B.glute[i], P(pc, u, -4, fw, -5.2, lf, 5.4 * s), ...tilt(.25, N(P(u, lf, -.12 * s))), [7.4, 8.4, 4.6]);
+      placeE(B.gmed[i], P(pc, u, 1.5, fw, -3, lf, 9.3 * s), ...tilt(.7, u), [4.4, 4.4, 3.2]);
+      /* cơ dựng sống: 2 cột sát cột sống từ xương cùng lên lưng giữa, có rãnh ở giữa */
+      placeE(B.lowb[i], P(pc, u, 6.5, fw, -7, lf, 2.9 * s), lf, u, fw, [2.8, 12.5, 2.7]);
       placeSeg(B.ua[i], J.sh[i], J.el[i]); placeSeg(B.fa[i], J.el[i], J.wr[i]);
       const fa = N(J.wr[i].clone().sub(J.el[i]));
       placeE(B.hand[i], P(J.wr[i], fa, 3), ...limbFrame(J.wr[i], P(J.wr[i], fa, 1), fw), [3.3, 3.6, 2.6]);
       const tb = extSide(J.sh[i], J.el[i], J.wr[i], fw.clone().negate());
       placeE(B.tri[i], P(lerpV(J.sh[i], J.el[i], .55), tb, 2.6), ...limbFrame(J.sh[i], J.el[i], tb), [3.4, 9, 3.2]);
+      const bb = tb.clone().negate();
+      placeE(B.bi[i], P(lerpV(J.sh[i], J.el[i], .6), bb, 2.2), ...limbFrame(J.sh[i], J.el[i], bb), [3, 7.5, 2.8]);
       placeSeg(B.th[i], J.hp[i], J.kn[i]); placeSeg(B.sn[i], J.kn[i], J.an[i]);
       const kb = extSide(J.hp[i], J.kn[i], J.an[i], fw);
       placeE(B.quad[i], P(lerpV(J.hp[i], J.kn[i], .5), kb, 3.3), ...limbFrame(J.hp[i], J.kn[i], kb), [6, 13, 4.8]);
       placeE(B.ham[i], P(lerpV(J.hp[i], J.kn[i], .5), kb, -3), ...limbFrame(J.hp[i], J.kn[i], kb), [5, 11, 4.2]);
+      /* bắp chân: nửa trên mặt sau cẳng chân */
+      const sd = N(J.an[i].clone().sub(J.kn[i])), sf = J.foot[i].clone().addScaledVector(sd, -J.foot[i].dot(sd)), cb = (sf.lengthSq() > 1e-4 ? sf.normalize() : fw.clone()).negate();
+      placeE(B.calf[i], P(lerpV(J.kn[i], J.an[i], .3), cb, 2.4), ...limbFrame(J.kn[i], J.an[i], cb), [4.2, 8, 3.6]);
       const fd = J.foot[i], heel = P(J.an[i], fd, -3); const toe = P(J.an[i], fd, 11);
       const fm = P(lerpV(heel, toe, .5)); fm.y = 2;
       placeE(B.foot[i], fm, N(Y.clone().cross(fd)), Y, fd, [6, 4, 14]);
@@ -468,6 +492,7 @@ function init() {
     if (F.cam.pitch > 45) return 't';
     const y = F.cam.yaw, near = (t, d) => Math.abs(normDeg(y - t)) < d;
     if (near(0, 22)) return 'f';
+    if (near(180, 22)) return 'b';
     if (near(F.cfg.side, 34) || near(F.cfg.side + 180, 34)) return 's';
     return 'x';
   }
