@@ -80,3 +80,9 @@ Tiêu chí:
 16. Khi mở 3 bài mẫu thì nhân vật có da, quần short, không lộ xương hay thớ cơ xám; nhìn thấy rõ ngực, bụng, vai, lưng qua da.
 17. Khi xem bài nào thì cơ chính của bài đó đỏ có vân thớ, cơ phụ đỏ nhạt; đổi màu nhấn app không làm đổi màu đỏ này.
 18. Khi hình chạy hết một lượt thì da và quần không rách, không xuyên tạ/ghế, tay cầm đúng tạ.
+
+### Chốt thêm 06/12 tối
+- Smith: bước tăng như tạ đòn (+1,25 kg/bên).
+- Cáp/máy nhẹ: nếu mức tạ hiện tại < 20 kg (mỗi bên hoặc tổng) thì bước tăng/giảm 2,5 kg; từ 20 kg trở lên giữ +5 kg.
+- Sửa các lỗi nhỏ GĐ2 a–f: (a) đồng hồ nghỉ và dòng "tiếp theo" dùng tên bài thay khi đang đổi bài; (b) ép cáp thấp lên: thay bài máy bướm bằng bài thay nhắm ngực trên; (c) "đạp đùi hẹp": form thống nhất "chân rộng bằng hông"; (d) thanh Smith thống nhất trừ 15 kg; (e) đạp đùi nặng hạ còn 1,0 × cân nặng/bên; (f) khởi động xoay vai ngoài với cáp có nút đổi bài (thay bằng dây kháng lực/tạ đơn nằm nghiêng).
+- Nhân vật có da: sửa mặt gãy khúc + tông da mặt + mép tóc; mảng trắng ở nách; màu đỏ thành khối cơ rõ (không loang); cơ chính nằm dưới quần (đùi trước, mông) thể hiện rõ; vải quần nhăn khi nằm ghế.
