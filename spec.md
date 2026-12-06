@@ -55,3 +55,16 @@ Giữ nguyên từ trang cũ: 7 tab, nội dung bài tập, hình chuyển độ
 10. Khi 2 buổi liền có set dưới 6 rep ở 15 kg, thì buổi sau điền 13,75 kg, nhãn "↓ giảm tạ".
 11. Khi bấm "Đổi bài" ở bài máy ép ngực và chọn bài thay, thì thẻ hiện bài thay với form, hít thở, ô kg × rep; hôm sau thẻ trở lại bài gốc.
 12. Khi chọn lại bài thay đó vào buổi khác, thì ô điền sẵn số lần trước của bài thay.
+
+### F. Hình 3D giải phẫu thật (người dùng chọn 06/12: kiểu B, dữ liệu miễn phí)
+- Thay người khối của 3 bài mẫu 3D (Ngực B, Vai B, Chân A) bằng cơ thể giải phẫu từ BodyParts3D 4.0 (CC BY 4.0, ghi nguồn trong app).
+- Tự dựng thêm cơ xô (bộ dữ liệu không có), bám từ cánh tay trên xuống cột sống ngực dưới, thắt lưng, mào chậu.
+- Gắn khung xương theo engine tư thế hiện có: hình chạy đúng nhịp `tp`, tay cầm đúng tạ, chân trên sàn.
+- Giảm chi tiết để chạy ~30 khung/giây trên điện thoại tầm trung; dữ liệu mô hình ≤ 3 MB khi nén, nằm trong `vendor/anat/` và được cache offline.
+- Cơ chính tô màu nhấn, cơ phụ nhạt, chạm vào cơ hiện tên tiếng Việt. Giữ nút Trước/Bên/Trên, 2D/3D, vuốt xoay.
+- Máy không đủ sức (không WebGL2, giảm chuyển động) thì giữ hình 2D như hiện tại.
+
+Tiêu chí:
+13. Khi mở 3 bài mẫu thì hình 3D là cơ thể giải phẫu, nhìn từ sau thấy rõ cơ thang, cơ xô, vai sau, cơ dựng sống, mông.
+14. Khi hình chạy hết một lượt thì tay vẫn cầm tạ, chân không trôi khỏi sàn, cơ không bị rách hay kéo dài bất thường ở vai, hông, gối.
+15. Khi chạm vào cơ chính thì hiện tên cơ tiếng Việt và "cơ chính".
