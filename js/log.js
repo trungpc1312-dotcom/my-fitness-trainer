@@ -61,8 +61,9 @@
     // Dụng cụ: e.eq ('bar' | 'db' | 'mach') nếu có, không thì đoán theo tên. Smith tính như tạ đòn.
     const eqOf = (e, L) => e.eq || (/smith|tạ đòn|thanh đòn|thanh ez|hít xà|xà đơn/i.test(e.n || '') ? 'bar'
       : (unitOf(L) === 'kg/tay' || /tạ đơn|pullover|ôm tạ/i.test(e.n || '')) ? 'db' : 'mach');
-    const stepOf = (e, L, mode) => { if (mode === 'rep') return 1; if (mode === 'sec') return 5;
-      const q = eqOf(e, L); return q === 'bar' ? (unitOf(L) === 'kg/bên' ? 1.25 : 2.5) : q === 'db' ? 2 : 5; };
+    // Chốt 06/12 tối: máy/cáp nhẹ (mức hiện tại < 20 kg, mỗi bên hoặc tổng theo đơn vị) → bước 2,5 cho cả tăng và giảm.
+    const stepOf = (e, L, mode, base) => { if (mode === 'rep') return 1; if (mode === 'sec') return 5;
+      const q = eqOf(e, L); return q === 'bar' ? (unitOf(L) === 'kg/bên' ? 1.25 : 2.5) : q === 'db' ? 2 : (base != null && base < 20 ? 2.5 : 5); };
     const TAGS = { kg: ['↑ tăng tạ', '↓ giảm tạ', 'giữ tạ'], rep: ['↑ tăng rep', '↓ giảm rep', 'giữ rep'], sec: ['↑ tăng giây', '↓ giảm giây', 'giữ giây'] };
     // Quyết định cho một bài: null = không gợi ý (chưa có lịch sử, drop set, không rõ khoảng rep).
     // n = số set trên thẻ. Trả {dir: 'up'|'down'|'hold', k, r, tag, why}.
@@ -71,7 +72,7 @@
       // Drop set / chuỗi kg ("x → y"): rep ghi lại là tổng qua nhiều mức tạ, không so được với khoảng rep → bỏ gợi ý.
       if ((L || []).some(s => /→/.test(String(s)))) return null;
       const rg = rangeOf(e, mode); if (!rg) return null;
-      const [lo, hi] = rg, w = e.warm || 0, step = stepOf(e, L, mode);
+      const [lo, hi] = rg, w = e.warm || 0;
       const ds = Object.keys(h).filter(d => d < t && Array.isArray(h[d]) && h[d].some((x, i) => i >= w && i < n && x)).sort().slice(-2).reverse();
       // Chưa đủ 2 buổi thì chưa có gì để so: giữ cách điền của giai đoạn 1 ("lần trước"/"đề xuất", tiêu chí 4).
       if (ds.length < 2) return null;
@@ -80,6 +81,7 @@
       let base;
       if (mode === 'kg') { const ks = last.map(x => x.k).filter(k => k != null); if (!ks.length) return null; base = Math.min(...ks); }
       else { const rs = last.map(x => x.r).filter(r => r != null); if (!rs.length) return null; base = Math.min(...rs); }
+      const step = stepOf(e, L, mode, mode === 'kg' ? base : null);
       // Đủ: mọi set làm việc có bản ghi, r ≥ rep trên, và (bài có tạ) kg không thấp hơn mức buổi gần nhất.
       const full = s => s.every(x => x && x.r != null && x.r >= hi && (mode !== 'kg' || (x.k != null && x.k >= base)));
       // Thiếu: có set làm việc với r < rep dưới.

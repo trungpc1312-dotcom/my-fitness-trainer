@@ -1,5 +1,5 @@
 /* E. Dữ liệu bài thay thế cho bài dùng máy, cáp hoặc tạ đòn.
-   Khoá: '<view>.<id bài gốc>' → 2–3 bài thay cùng nhóm cơ chính, cùng số set, cùng loại ghi (kg × rep).
+   Khoá: '<view>.<id bài gốc>' → 2–3 bài thay cùng nhóm cơ chính, cùng số set, cùng loại ghi (kg × rep; bài khởi động vai.w chỉ ghi rep).
    Mỗi bài thay: id, n (tên), why (một dòng: khi nào chọn), form (3–5 ý), bin/bout (hít thở),
    meta (Set/Nhịp/Sức…; "Nghỉ" lấy từ bài gốc), ld(a) → mảng mức tạ theo set (a = V.args() của tab),
    ln (ghi chú mức tạ, tuỳ chọn), same (true nếu hình bài gốc cùng động tác).
@@ -11,8 +11,11 @@
   const r = x => window.MFT.r(x);
   const N = n => x => Array(n).fill(x);
   const side = x => x > 0 ? K(x, '/bên') : '0 kg/bên';
-  // Smith/đòn: số trên nút là tạ mỗi bên.
-  const sd = tot => Math.max(0, r((tot - 20) / 2));
+  // Smith: số trên nút là tạ mỗi bên, chưa tính thanh Smith 15 kg (chốt 06/12: mọi bài Smith trừ 15).
+  const sd = tot => Math.max(0, r((tot - 15) / 2));
+  // Tổng tạ đòn từ số mỗi bên (thanh đòn 20 kg) → để đổi sang Smith.
+  const bt = s => s * 2 + 20;
+  const LN_SM = 'Số trên nút là tạ mỗi bên, chưa tính thanh Smith 15 kg.';
   // Drop set gọn: "17,5 → 12,5 kg/tay" (số đầu là mức ghi vào ô kg).
   const drop = (a, b, u) => `${K(a).replace(' kg', '')} → ${K(b, u)}`;
 
@@ -34,7 +37,7 @@
       { id: 'smith', n: 'Đẩy ngực máy Smith, ghế phẳng', why: 'Tập một mình, không ai hỗ trợ: Smith có chốt khoá an toàn.', same: true,
         meta: [['Làm nóng', '10 rep rồi 5 rep, nhẹ dần lên'], ['Set chính', '3 × 6–8'], ['Nhịp', 'hạ 3s · dừng 1s · đẩy'], ['Sức', 'còn 1–2 rep']],
         ld: a => { const w = sd(.72 * a.R); return [side(r(w * .35)), side(r(w * .7)), side(w), side(w), side(w)]; },
-        ln: 'Số trên nút là tạ mỗi bên. Thanh Smith nhẹ hơn hoặc có đối trọng: buổi đầu hãy dò.',
+        ln: LN_SM + ' Thanh máy bạn khác 15 kg hoặc có đối trọng: buổi đầu hãy dò.',
         bin: 'Hít sâu vào bụng ở trên, nín giữ khi hạ', bout: 'Thở ra khi đẩy qua điểm khó',
         form: ['Đặt ghế để thanh chạm ngực dưới (ngang núm vú)', 'Khép và hạ bả vai, ưỡn nhẹ ngực', 'Tay rộng khoảng 1,5 lần vai, khuỷu 45–60° so với thân', 'Chỉnh chốt chặn ngay dưới ngực trước set đầu', 'Dừng 1 giây ở đáy, không nảy'] },
       { id: 'ta-don-phang', n: 'Đẩy tạ đơn ghế phẳng', why: 'Vai hoặc cổ tay khó chịu với tạ đòn: tạ đơn cho tay xoay tự do.',
@@ -50,11 +53,11 @@
         ld: a => N(3)(K(.08 * a.R, '/tay')), ln: 'Mức cho mỗi quả tạ đơn. Nhẹ, ưu tiên ngực căng ở đáy.',
         bin: 'Khi mở tay xuống hai bên', bout: 'Khi ép tạ lên trên ngực trên',
         form: ['Ghế dốc khoảng 30°, bả vai khép', 'Khuỷu hơi cong và khoá góc suốt set', 'Hạ theo vòng cung tới khi ngực trên căng vừa', 'Ép lên chếch về phía cằm, siết 1 giây'] },
-      { id: 'may-buom', n: 'Ép ngực máy bướm (pec deck)', why: 'Cáp bận: máy bướm giữ ngực căng, dễ siết ở đỉnh.',
-        meta: [['Set', '3 × 12–15'], ['Nhịp', 'ép 1s · siết 1s · mở 2s'], ['Sức', 'còn 1–2 rep']],
-        ld: a => N(3)(K(.3 * a.R)), ln: 'Máy mỗi hãng nặng nhẹ khác nhau: con số chỉ là điểm xuất phát.',
-        bin: 'Khi mở tay ra, ngực giãn căng', bout: 'Khi ép vào, thở hết ra và siết 1s',
-        form: ['Chỉnh ghế để tay cầm ngang giữa ngực', 'Lưng dán ghế, bả vai ra sau và xuống', 'Khuỷu hơi cong cố định, chuyển động từ vai', 'Mở tới khi tay ngang thân, không quá ra sau'] },
+      { id: 'cap-mot-tay', n: 'Ép cáp thấp lên cao, một tay', why: 'Chỉ trống một bên cáp, hoặc ngực trên một bên yếu hơn: tập từng tay.',
+        meta: [['Set', '3 × 12–15 mỗi tay'], ['Nhịp', 'kéo 1s · siết 1s · về 2s'], ['Sức', 'còn 1–2 rep']],
+        ld: a => N(3)(K(.09 * a.R, '/bên')), ln: 'Mức trên một bên cáp. Mỗi set làm xong tay trái rồi tay phải.',
+        bin: 'Khi tay về thấp, ngực trên giãn', bout: 'Khi kéo chéo lên, siết 1s ở đỉnh',
+        form: ['Ròng rọc thấp nhất, quay lưng về máy, chân trước chân sau', 'Tay cầm dây thấp cạnh hông, khuỷu hơi cong và khoá góc', 'Kéo tay chéo lên theo vòng cung tới giữa thân, ngang cằm', 'Tay kia đặt lên ngực trên để cảm nhận cơ siết, thân không xoay theo tay', 'Về chậm tới khi ngực trên căng vừa'] },
     ],
     'nguc.e': [
       { id: 'ta-don-phang', n: 'Đẩy tạ đơn ghế phẳng + drop set', why: 'Máy ép ngực bận: tạ đơn, set cuối cầm cặp nhẹ hơn.',
@@ -65,8 +68,8 @@
         form: ['Bả vai khép, lưng trên ép vào ghế', 'Hạ tới khi tạ ngang ngực, khuỷu 45–60°', 'Đẩy lên, hai tạ tiến gần nhau ở đỉnh', 'Đổi tạ dưới 10 giây: ngồi dậy, đổi cặp, nằm lại'] },
       { id: 'smith', n: 'Đẩy ngực máy Smith + drop set', why: 'Muốn đẩy tới gần hết sức mà vẫn an toàn khi tập một mình.',
         meta: [['Set', '2 × 10–12'], ['Set cuối', 'hết rep → tháo bớt đĩa → làm tiếp tới hết sức'], ['Nhịp', 'hạ 2s · đẩy']],
-        ld: a => { const w = Math.max(0, (.6 * a.R - 15) / 2); return [side(w), drop(w, .6 * w, '/bên')]; },
-        ln: 'Số trên nút là tạ mỗi bên. Set 2: dùng đĩa nhỏ để tháo nhanh mỗi bên một đĩa.',
+        ld: a => { const w = sd(.6 * a.R); return [side(w), drop(w, .6 * w, '/bên')]; },
+        ln: LN_SM + ' Set 2: dùng đĩa nhỏ để tháo nhanh mỗi bên một đĩa.',
         bin: 'Khi hạ thanh xuống ngực', bout: 'Khi đẩy lên',
         form: ['Đặt ghế để thanh chạm ngực dưới', 'Chỉnh chốt chặn ngay dưới ngực', 'Bả vai khép, lưng trên dán ghế suốt set', 'Không khoá khuỷu ở trên'] },
       { id: 'cap-day', n: 'Đẩy ngực cáp đứng + drop set', why: 'Máy bận: cáp đổi tạ nhanh nhất cho drop set.',
@@ -78,6 +81,18 @@
     ],
 
     /* ===== VAI ===== */
+    'vai.w': [
+      { id: 'day-khang-luc', n: 'Xoay vai ngoài với dây kháng lực', why: 'Cáp bận: buộc dây ngang khuỷu, cùng động tác.', same: true,
+        meta: [['Set', '2 × 12 mỗi bên'], ['Nhịp', 'xoay 1s · về 2s']],
+        ld: () => N(4)('dây nhẹ'), ln: 'T là tay trái, P là tay phải. Dây nhẹ nhất: đây là khởi động.',
+        bin: 'Khi cẳng tay về lại', bout: 'Khi xoay cẳng tay ra ngoài',
+        form: ['Buộc dây vào trụ ngang khuỷu, đứng nghiêng, tay xa trụ làm việc', 'Khuỷu gập 90°, kẹp một chiếc khăn giữa khuỷu và sườn', 'Chỉ cẳng tay xoay ra như cánh cửa, vai không nhún', 'Về chậm 2 giây, dây vẫn hơi căng'] },
+      { id: 'ta-don-nam-nghieng', n: 'Xoay vai ngoài tạ đơn, nằm nghiêng', why: 'Không có cáp lẫn dây: nằm nghiêng, tạ thật nhẹ.',
+        meta: [['Set', '2 × 12 mỗi bên'], ['Nhịp', 'xoay 1s · về 2s']],
+        ld: () => N(4)('nhẹ · 1–2 kg'), ln: 'T là tay trái, P là tay phải. Một quả tạ đơn 1–2 kg là đủ.',
+        bin: 'Khi hạ tạ về trước bụng', bout: 'Khi xoay tạ lên',
+        form: ['Nằm nghiêng trên ghế phẳng, tay dưới kê đầu', 'Tay trên gập khuỷu 90°, kẹp khăn cuộn giữa khuỷu và sườn', 'Bắt đầu với tạ trước bụng, xoay cẳng tay lên phía trần', 'Khuỷu không rời khăn, dừng khi cẳng tay gần thẳng đứng', 'Hạ chậm 2 giây, vai không nhún'] },
+    ],
     'vai.c': [
       { id: 'ta-don-nghieng', n: 'Nâng ngang tạ đơn một tay, nghiêng người', why: 'Cáp bận: nghiêng người giúp vai giữa căng cả đoạn đầu.', same: true,
         meta: [['Set', '3 × 12–15 mỗi bên'], ['Nhịp', 'lên 1s · hạ 2s']],
@@ -134,7 +149,7 @@
         form: ['Một tay và một gối tì ghế, lưng phẳng', 'Cánh tay áp sát thân, song song sàn', 'Chỉ cẳng tay di chuyển, duỗi thẳng ra sau', 'Không vung cánh tay lấy đà'] },
       { id: 'smith-tay-hep', n: 'Đẩy ngực tay hẹp máy Smith', why: 'Muốn bài nhiều khớp, tăng tạ dễ cho tay sau.',
         meta: [['Set', '3 × 10–12'], ['Nhịp', 'hạ 2s · đẩy'], ['Sức', 'còn 1–2 rep']],
-        ld: a => N(3)(side((a.pd * 1.7 - 15) / 2)), ln: 'Số trên nút là tạ mỗi bên. Thanh Smith mỗi máy nặng khác nhau.',
+        ld: a => N(3)(side(sd(a.pd * 1.7))), ln: LN_SM + ' Thanh mỗi máy nặng khác nhau: buổi đầu hãy dò.',
         bin: 'Khi hạ thanh xuống', bout: 'Khi đẩy lên',
         form: ['Tay rộng bằng vai, không hẹp hơn', 'Khuỷu sát thân khi hạ, thanh chạm ngực dưới', 'Đẩy lên bằng tay sau, duỗi gần thẳng', 'Chỉnh chốt chặn ngay dưới ngực'] },
     ],
@@ -165,7 +180,7 @@
         form: ['Ghế dốc khoảng 30°, nằm sấp, ngực tì đệm', 'Tay buông thẳng, lòng bàn tay hướng vào nhau', 'Kéo khuỷu ra sau sát thân, ép bả vai 1 giây', 'Ngực không rời đệm'] },
       { id: 'smith', n: 'Gập người kéo thanh Smith', why: 'Muốn đường kéo cố định, dễ giữ form khi nặng.', same: true,
         meta: [['Làm nóng', '1 set nhẹ × 10'], ['Set chính', '3 × 6–10'], ['Nhịp', 'kéo 1s · dừng 1s · hạ 2s'], ['Sức', 'còn 1–2 rep']],
-        ld: a => [side(r(a.rs * .5)), ...N(3)(side(a.rs))], ln: 'Số trên nút là tạ mỗi bên. Thanh Smith mỗi máy nặng khác nhau.',
+        ld: a => { const w = sd(bt(a.rs)); return [side(r(w * .5)), ...N(3)(side(w))]; }, ln: LN_SM + ' Thanh mỗi máy nặng khác nhau: buổi đầu hãy dò.',
         bin: 'Hít sâu, siết bụng trước mỗi rep', bout: 'Thở ra khi thanh chạm bụng',
         form: ['Gập hông khoảng 45°, lưng phẳng, gối hơi chùng', 'Kéo thanh về bụng dưới, khuỷu sát thân', 'Ép bả vai 1 giây ở trên', 'Thân giữ yên một góc, không giật'] },
     ],
@@ -224,7 +239,7 @@
     'chan.a': [
       { id: 'smith', n: 'Squat máy Smith', why: 'Tập một mình, khung squat bận: Smith có chốt khoá.', same: true,
         meta: [['Làm nóng', '10 rep rồi 5 rep, nhẹ dần lên'], ['Set chính', '3 × 6–8'], ['Nhịp', 'xuống 2s · lên'], ['Sức', 'còn 1–2 rep']],
-        ld: a => [side(r(a.sq * .35)), side(r(a.sq * .7)), ...N(3)(side(a.sq))], ln: 'Số trên nút là tạ mỗi bên. Thanh Smith nhẹ hơn hoặc có đối trọng: buổi đầu hãy dò.',
+        ld: a => { const w = sd(bt(a.sq)); return [side(r(w * .35)), side(r(w * .7)), ...N(3)(side(w))]; }, ln: LN_SM + ' Thanh máy bạn khác 15 kg hoặc có đối trọng: buổi đầu hãy dò.',
         bin: 'Hít sâu vào bụng ở trên, nín giữ khi xuống', bout: 'Thở ra khi qua điểm khó lúc đứng lên',
         form: ['Thanh trên cơ thang, bàn chân hơi đặt trước thanh', 'Chân rộng bằng vai, mũi chân xoay ra nhẹ', 'Xuống tới đùi ngang gối, lưng dưới phẳng', 'Gối đi theo mũi chân, đẩy cả bàn chân', 'Chỉnh chốt chặn ngay dưới điểm đáy'] },
       { id: 'bulgarian', n: 'Squat tách chân sau kê ghế (Bulgarian)', why: 'Lưng dưới không muốn gánh tạ: tạ đơn hai tay, tải nhẹ lên lưng.',
@@ -234,14 +249,14 @@
         form: ['Mu bàn chân sau kê lên ghế phẳng, chân trước cách ghế khoảng một bước dài', 'Hạ thẳng xuống tới đùi trước ngang gối', 'Gối trước đi theo mũi chân, gót không nhấc', 'Đẩy bằng cả bàn chân trước, chân sau chỉ giữ thăng bằng'] },
       { id: 'leg-press', n: 'Đạp đùi nặng (leg press)', why: 'Gối hoặc lưng dưới khó chịu khi gánh thanh: lưng được ghế đỡ.',
         meta: [['Làm nóng', '10 rep rồi 5 rep, nhẹ dần lên'], ['Set chính', '3 × 6–8'], ['Nhịp', 'hạ 2s · đẩy'], ['Sức', 'còn 1–2 rep']],
-        ld: a => [K(a.bw * .4, '/bên'), K(a.bw * .75, '/bên'), ...N(3)(K(a.bw * 1.1, '/bên'))], ln: 'Số đĩa lắp mỗi bên, chưa tính bàn trượt. Máy mỗi hãng khác nhau: buổi đầu hãy dò.',
+        ld: a => [K(a.bw * .4, '/bên'), K(a.bw * .75, '/bên'), ...N(3)(K(a.bw * 1, '/bên'))], ln: 'Số đĩa lắp mỗi bên, chưa tính bàn trượt. Máy mỗi hãng khác nhau: buổi đầu hãy dò.',
         bin: 'Hít vào khi hạ bàn trượt', bout: 'Thở ra khi đẩy lên',
         form: ['Chân giữa bàn đạp, rộng bằng vai', 'Hạ sâu tới khi mông sắp nhấc khỏi ghế thì dừng', 'Gối theo hướng mũi chân, không sụp vào', 'Không khoá gối ở trên'] },
     ],
     'chan.c': [
       { id: 'smith-chan-truoc', n: 'Squat Smith, chân đặt trước', why: 'Máy đạp đùi bận: chân đặt trước thanh để nhấn đùi trước.',
         meta: [['Set', '3 × 10–12'], ['Nhịp', 'xuống 2s · lên'], ['Sức', 'còn 1–2 rep']],
-        ld: a => N(3)(side(r((a.bw * .75 - 20) / 2))), ln: 'Số trên nút là tạ mỗi bên. Thanh Smith mỗi máy nặng khác nhau.',
+        ld: a => N(3)(side(sd(a.bw * .75))), ln: LN_SM + ' Thanh mỗi máy nặng khác nhau: buổi đầu hãy dò.',
         bin: 'Hít vào khi ngồi xuống', bout: 'Thở ra khi đứng lên',
         form: ['Bàn chân đặt trước thanh khoảng nửa bước, rộng bằng vai', 'Lưng tựa theo đường thanh, ngực thẳng', 'Xuống sâu tới đùi ngang gối', 'Đẩy bằng cả bàn chân, không khoá gối'] },
       { id: 'lunge-lui', n: 'Bước lùi tạ đơn (reverse lunge)', why: 'Không trống máy: tạ đơn, vẫn nhắm đùi trước và mông.',
@@ -268,16 +283,16 @@
         ld: a => N(3)(K(a.bw * .28)), ln: 'Một quả tạ đơn ôm trước ngực. Gót kê lên đĩa 5–10 kg.',
         bin: 'Khi ngồi xuống', bout: 'Khi đứng lên',
         form: ['Gót kê lên đĩa tạ, chân rộng bằng vai', 'Ôm tạ sát ngực, thân thẳng', 'Ngồi sâu, gối đi ra trước theo mũi chân', 'Đứng lên gần thẳng, siết đùi trước 1 giây'] },
-      { id: 'leg-press-hep', n: 'Đạp đùi chân thấp, hẹp', why: 'Muốn nhấn đùi trước bằng máy khác: đặt chân thấp trên bàn đạp.',
+      { id: 'leg-press-hep', n: 'Đạp đùi chân thấp, rộng bằng hông', why: 'Muốn nhấn đùi trước bằng máy khác: đặt chân thấp trên bàn đạp.',
         meta: [['Set', '3 × 12–15'], ['Nhịp', 'hạ 2s · đẩy · không khoá gối'], ['Sức', 'còn 1–2 rep']],
         ld: a => N(3)(K(a.bw * .6, '/bên')), ln: 'Số đĩa lắp mỗi bên, chưa tính bàn trượt.',
         bin: 'Khi hạ bàn trượt', bout: 'Khi đẩy lên',
-        form: ['Chân đặt thấp trên bàn đạp, rộng hơn hông một chút', 'Hạ tới khi gối gập sâu mà gót chưa nhấc', 'Gối đi theo mũi chân', 'Dừng ở 90% duỗi, đùi trước luôn căng'] },
+        form: ['Chân đặt thấp trên bàn đạp, rộng bằng hông', 'Hạ tới khi gối gập sâu mà gót chưa nhấc', 'Gối đi theo mũi chân', 'Dừng ở 90% duỗi, đùi trước luôn căng'] },
     ],
     'chan.f': [
       { id: 'smith-kieng', n: 'Kiễng gót đứng máy Smith', why: 'Máy đạp đùi bận: đứng dưới thanh Smith, mũi chân trên bục.',
         meta: [['Set', '3 × 12–15'], ['Nhịp', 'lên 1s · dừng 1s · hạ 2s · dừng 2s ở đáy']],
-        ld: a => N(3)(side(r((a.bw * .9 - 20) / 2))), ln: 'Số trên nút là tạ mỗi bên. Mũi chân trên bục hoặc đĩa tạ dày.',
+        ld: a => N(3)(side(sd(a.bw * .9))), ln: LN_SM + ' Mũi chân trên bục hoặc đĩa tạ dày.',
         bin: 'Khi hạ gót xuống', bout: 'Khi kiễng lên',
         form: ['Mũi chân trên bục, gót thả tự do, gối gần thẳng', 'Hạ gót sâu, dừng 2 giây ở đáy', 'Đẩy lên bằng ngón cái và ngón trỏ, siết 1 giây', 'Không nảy ở đáy'] },
       { id: 'mot-chan-ta-don', n: 'Kiễng gót một chân, cầm tạ đơn', why: 'Không trống máy: một chân trên bậc, một tay cầm tạ.',

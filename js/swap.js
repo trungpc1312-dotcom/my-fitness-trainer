@@ -29,6 +29,8 @@
         const art = root.querySelector(`#${V.key[0]}-${e.id}`);
         if (!alts || !alts.length || !art) return;
         const body = art.children[1], h3 = body.querySelector('h3');
+        // nút trên dòng thời gian .tl của tab: nhãn đọc tên bài đang dùng
+        const tlb = root.querySelector(`.tl [data-to="${art.id}"]`), tlLab = tlb && tlb.getAttribute('aria-label');
         const el = { tag: body.querySelector('.tag'), meta: body.querySelector('.meta'), breath: body.querySelector('.breath'), form: body.querySelector('ul.form') };
         const orig = { h3: h3.innerHTML };
         for (const k in el) if (el[k]) orig[k] = el[k].innerHTML;
@@ -50,7 +52,7 @@
         btn.addEventListener('click', () => open(pan.hidden));
         back.addEventListener('click', () => apply(V.key, e.id, ''));
         pan.addEventListener('click', ev => { const b = ev.target.closest('button[data-alt]'); if (!b) return; apply(V.key, e.id, b.dataset.alt); open(false); });
-        CARDS[key] = { V, e, alts, art, body, h3, el, orig, bar, pan, btn, back, lab, cur: '' };
+        CARDS[key] = { V, e, alts, art, body, h3, el, orig, bar, pan, btn, back, lab, tlb, tlLab, cur: '' };
       });
       // Mức tạ đề xuất đổi (cân nặng, 1RM…) → cập nhật mức tạ của bài thay đang chọn.
       const prev = V.paintLoad;
@@ -64,7 +66,8 @@
       const x = C.alts.find(a => a.id === C.cur); if (!x) return;
       const L = x.ld(C.V.args());
       L.forEach((v, i) => { const s = C.art.querySelector(`[data-w="${C.e.id}-${i}"]`); if (s) s.textContent = v; });
-      const mw = C.el.meta && C.el.meta.querySelector('[data-swmw]'); if (mw) mw.textContent = L[C.e.warm || 0] || L[0];
+      const mw = C.el.meta && C.el.meta.querySelector('[data-swmw]');
+      if (mw) { const v = L[C.e.warm || 0] || L[0]; mw.textContent = v; mw.parentNode.firstChild.textContent = /kg/.test(v) ? 'Tạ ' : 'Mức '; }
       unitHead(C, unitOf(L));
       if (refill) (M.log.rows[C.V.key] || []).forEach(R => { if (R.e.id !== C.e.id) return; R.L = L;
         if (R.src === 'de' && R.kg) R.kg.value = M.log.show(M.log.kgOf(L[R.i] != null ? L[R.i] : L[L.length - 1])); });
@@ -84,6 +87,9 @@
       C.cur = altId || '';
       C.pan.querySelectorAll('button[data-alt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.alt === C.cur));
       art.classList.toggle('sw-on', !!x);
+      // Lỗi a: đồng hồ nghỉ / "tiếp theo" / dòng thời gian đọc tên bài đang dùng.
+      if (x) art.dataset.swn = x.n; else delete art.dataset.swn;
+      if (C.tlb && C.tlLab) C.tlb.setAttribute('aria-label', x ? C.tlLab.replace(e.n, x.n) : C.tlLab);
       C.lab.hidden = !x; C.back.hidden = !x;
       if (x) {
         const meta = metaOf(e, x);
@@ -114,7 +120,10 @@
     Object.keys(ST).forEach(k => { if (k === '_d') return; const [vk, id] = k.split('.');
       if (CARDS[k]) apply(vk, id, ST[k], true); else delete ST[k]; });
 
-    M.swap = { apply, get state() { return Object.assign({}, ST); } };
+    // Tên bài đang dùng trên thẻ (bài thay nếu đang đổi, không thì bài gốc).
+    const nameOf = (vk, id) => { const C = CARDS[vk + '.' + id]; if (C) { const x = C.cur && C.alts.find(a => a.id === C.cur); return x ? x.n : C.e.n; }
+      const V = M.VIEWS.find(v => v.key === vk), e = V && V.ex.find(x => x.id === id); return e ? e.n : ''; };
+    M.swap = { apply, nameOf, get state() { return Object.assign({}, ST); } };
   };
   if (window.MFT && window.MFT.log) init();
   else document.addEventListener('mft:ready', () => setTimeout(init, 0));

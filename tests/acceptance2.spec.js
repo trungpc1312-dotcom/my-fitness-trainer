@@ -234,7 +234,7 @@ test.describe('Tiêu chí 12: chọn lại bài thay buổi khác → điền s�
     await expect(row(page, '#n-a', 0).locator('.ltag')).toHaveText('đề xuất'); // bài gốc chưa tập
     await pickAlt(page, '#n-a', 'Ép cáp ngang ngực');
     await expect(row(page, '#n-a', 0).locator('.ltag')).toHaveText('↑ tăng tạ');
-    await expect(row(page, '#n-a', 0).locator('input.lkg')).toHaveValue('10'); // cáp +5 kg
+    await expect(row(page, '#n-a', 0).locator('input.lkg')).toHaveValue('7,5'); // cáp nhẹ < 20 kg: +2,5 kg (chốt 06/12 tối)
     await expect(row(page, '#n-a', 0).locator('input.lrep')).toHaveValue('15');
   });
 });

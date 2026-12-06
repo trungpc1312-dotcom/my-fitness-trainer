@@ -7,7 +7,7 @@ const card = (page, id) => page.locator(id);
 
 // Bài có nút "Đổi bài": dùng máy, cáp hoặc tạ đòn (trừ khởi động/giãn cơ).
 const SCOPE = {
-  nguc: ['a', 'b', 'd', 'e'], vai: ['c', 'd', 'e'], taysau: ['a', 'b'], lung: ['b', 'c', 'd', 'e'],
+  nguc: ['a', 'b', 'd', 'e'], vai: ['w', 'c', 'd', 'e'], taysau: ['a', 'b'], lung: ['b', 'c', 'd', 'e'],
   taytruoc: ['c'], chan: ['a', 'c', 'd', 'e', 'f'], bung: ['b', 'd'],
 };
 
@@ -155,7 +155,8 @@ test.describe('E. Đổi bài thay thế', () => {
             if ((e.warm || 0) && !x.meta.some(m => m[0] === 'Làm nóng')) out.bad.push(k + ': thiếu Làm nóng');
             const L = x.ld(a);
             if (!Array.isArray(L) || L.length !== e.sets.length) out.bad.push(k + `: L ${L && L.length} ≠ ${e.sets.length} set`);
-            else if (L.some(s => !/\d+(,\d+)? kg/.test(s))) out.bad.push(k + ': mức tạ phải có kg');
+            // bài gốc có tạ (kg) → bài thay cũng ghi kg; bài khởi động không tạ ("nhẹ") → chỉ cần có mức
+            else if (e.ld && V.ld(e, a).some(s => /kg/.test(s)) ? L.some(s => !/\d+(,\d+)? kg/.test(s)) : L.some(s => !s)) out.bad.push(k + ': mức tạ phải có kg');
           });
         });
       });

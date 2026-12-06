@@ -91,31 +91,31 @@ test('"Buổi mới" sau khi đổi bài xoá cả set đã ghi ở bài gốc (
 
 test('đổi bài, tick ở bài thay, tải lại trang: vẫn bài thay, nút sáng, ô giữ số', async ({ page }) => {
   await goDay(page, D1);
-  await pickAlt(page, '#n-d', 'Ép ngực máy bướm');
+  await pickAlt(page, '#n-d', 'Ép cáp thấp lên cao, một tay');
   await tap(page, '#n-d', 0, '30', '13');
   await page.reload();
-  await expect(page.locator('#n-d h3')).toContainText('Ép ngực máy bướm');
+  await expect(page.locator('#n-d h3')).toContainText('Ép cáp thấp lên cao, một tay');
   await expect(row(page, '#n-d', 0).locator('button.set')).toHaveAttribute('aria-pressed', 'true');
   await expect(row(page, '#n-d', 0).locator('input.lkg')).toHaveValue('30');
   await expect(row(page, '#n-d', 0).locator('.ltag')).toHaveText('hôm nay');
   // Buổi mới khi đang ở bài thay xoá đúng khoá bài thay
   await page.locator('#v-nguc .reset').click();
   const log = await page.evaluate(() => window.MFT.load('log'));
-  expect(log['nguc.d~may-buom']).toBeUndefined();
+  expect(log['nguc.d~cap-mot-tay']).toBeUndefined();
   // sang ngày khác: bài gốc, nút tắt
   await goDay(page, D2);
   await expect(page.locator('#n-d h3')).toContainText('Ép cáp từ thấp lên cao');
   await expect(row(page, '#n-d', 0).locator('button.set')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('BUG-11 (Nhẹ): đồng hồ nghỉ khi đang tập bài thay vẫn ghi tên bài gốc', async ({ page }) => {
-  test.fail(!SHOW_BUGS, 'BUG-11: nhãn đồng hồ dùng e.n của bài gốc');
+test('[đã sửa BUG-11] đồng hồ nghỉ khi đang tập bài thay ghi tên bài thay', async ({ page }) => {
   await goDay(page, D1);
   await pickAlt(page, '#n-a', 'Ép cáp ngang ngực');
   await row(page, '#n-a', 0).locator('button.set').click();
   await expect(page.locator('#timer')).toHaveClass(/show/);
   await shot(page, 'bug11-dong-ho-ten-goc');
   await expect(page.locator('#tlbl')).not.toContainText('máy bướm');
+  await expect(page.locator('#tlbl')).toContainText('Ép cáp ngang ngực');
 });
 
 test('đổi bài khi đang ở Chế độ tập: nút ≥44px, ô đủ số set, không tràn ngang', async ({ page }) => {

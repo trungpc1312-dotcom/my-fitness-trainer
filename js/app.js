@@ -703,7 +703,7 @@ const nf=x=>String(x).replace('.',',');
 function drawAnim(a){
  const tp=a.cf.tp,T=tp[0]+tp[1]+tp[2]+tp[3];let t=a.el%T,k,ph,ci;
  if(t<tp[0]){k=0;ph=tp[0]>=.5?`Giữ · ${nf(tp[0])}s`:'';ci=0}
- else if((t-=tp[0])<tp[1]){k=ease(t/tp[1]);ph=`${capTitle(a.e.poses[1][1])} · ${nf(tp[1])}s`;ci=1}
+ else if((t-=tp[0])<tp[1]){k=ease(t/tp[1]);ph=`${capTitle((a.e.poses[1]||a.e.poses[0])[1])} · ${nf(tp[1])}s`;ci=1}
  else if((t-=tp[1])<tp[2]){k=1;ph=`Dừng · ${nf(tp[2])}s`;ci=1}
  else{t-=tp[2];k=1-ease(t/tp[3]);ph=`${capTitle(a.e.poses[0][1])} · ${nf(tp[3])}s`;ci=0}
  a.sv.innerHTML=svgWrap(a.cf.vb,frame(a.cf,lerp(a.cf.A,a.cf.B,k),k,a.playing?null:(k<.5?a.cf.B:a.cf.A)));
@@ -759,13 +759,15 @@ ${e.safe?`<p class="safe">${e.safe}</p>`:''}
   q('.pbar').style.width=(n/total*100)+'%';q('.ptxt').textContent=`${n}/${total} set`;};
  paint();
  q('.tl').addEventListener('click',ev=>{const b=ev.target.closest('[data-to]');if(b)document.getElementById(b.dataset.to).scrollIntoView({behavior:'smooth'})});
+ /* tên bài đang dùng: bài thay (js/swap.js đặt data-swn trên thẻ) hoặc bài gốc */
+ const nmOf=x=>{const a=document.getElementById(P+'-'+x.id);return (a&&a.dataset.swn)||x.n};
  q('.list').addEventListener('click',ev=>{const b=ev.target.closest('.set');if(!b)return;
   try{if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(AC)ac=new AC()}else if(ac.state==='suspended')ac.resume()}catch(e){}
   const e=EX.find(x=>x.id===b.dataset.ex),i=+b.dataset.i;const arr=done[e.id]||(done[e.id]=[]);arr[i]=!arr[i];save(V.store+'-done',done);paint();document.dispatchEvent(new CustomEvent('mft:set',{detail:{view:V.key,ex:e.id,i,done:!!arr[i],btn:b}}));
   if(arr[i]){const last=i===e.sets.length-1;const nx=EX[EX.indexOf(e)+1];
    if(e.timer)start(e.rest,`${e.timer} · ${e.sets[i]}`);
    else if(last&&!nx)stop();
-   else start(e.rest,last&&nx?`Nghỉ · tiếp theo: ${nx.n}`:`Nghỉ · ${e.n}`);}});
+   else start(e.rest,last&&nx?`Nghỉ · tiếp theo: ${nmOf(nx)}`:`Nghỉ · ${nmOf(e)}`);}});
  q('.calc').addEventListener('input',ev=>{
   if(ev.target.classList.contains('bw')){document.querySelectorAll('.bw').forEach(i=>{if(i!==ev.target)i.value=ev.target.value});save('gym-bw',{bw:ev.target.value.slice(0,8)})}
   save('nguc60-calc',{bk:$('#n-bk').value.slice(0,8),br:$('#n-br').value.slice(0,8)});save('bung20-calc',{ck:$('#b-ck').value.slice(0,8)});save('taysau15-calc',{pd:$('#t-pd').value.slice(0,8)});save('vai40-calc',{sp:$('#v-sp').value.slice(0,8)});save('taytruoc15-calc',{c:$('#tt-c').value.slice(0,8)});save('chan60-calc',{sq:$('#c-sq').value.slice(0,8)});save('lung60-calc',{row:$('#l-row').value.slice(0,8),pu:$('#l-pu').value.slice(0,4)});
