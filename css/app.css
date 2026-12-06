@@ -112,3 +112,16 @@ body.gym .ex{padding:18px 0}
 .hd{padding-bottom:4px}.top.v{padding-top:8px}
 .tl button{flex:var(--d);background:#2c3038;border:0;border-radius:6px;color:#eef0f3;font:800 14px inherit;font-family:inherit;cursor:pointer;min-width:0;padding:0}
 .tl button.k{background:#ff4d2e}.tl button.s{background:#454b55}
+/* B: log */
+.track.lg{display:grid;grid-template-columns:minmax(76px,max-content) 64px 10px 52px minmax(0,1fr);gap:6px;align-items:center}
+.track.lg-rep,.track.lg-sec{grid-template-columns:minmax(76px,max-content) 64px minmax(0,1fr)}
+.lg .lr,.lg .lh{display:contents}
+.lg .lh span{font-size:12px;line-height:1.2;color:var(--mute);text-align:center}.lg .lh span:first-child{text-align:left}
+.lg .set{width:100%;padding:4px 8px}
+.lg input{width:100%;min-height:44px;font:600 16px "Be Vietnam Pro",system-ui,sans-serif;text-align:center;border:2px solid var(--line);border-radius:10px;padding:0 4px;background:var(--bg);color:var(--ink)}
+.lg input:focus{border-color:var(--hot);outline:none}
+.lg .lx{color:var(--mute);text-align:center;font-size:14px}
+.lg .ltag{font-size:12px;line-height:1.2;color:var(--mute)}
+.lg .lr:has(.set.on) .ltag{color:var(--hot)}
+.lg .set.on{color:var(--on-hot,#fff)}
+/* /B */
