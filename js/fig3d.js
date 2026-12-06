@@ -319,7 +319,7 @@ let M = window.MFT;
 const API = { ready: false, supported: false, figs: {} };
 
 function glOK() {
-  try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; }
+  try { const c = document.createElement('canvas'); const g = window.WebGLRenderingContext && c.getContext('webgl2'); const ok = !!g; const l = g && g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return ok; } catch (e) { return false; }
 }
 const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -365,7 +365,7 @@ function init() {
       if (on) { F.dirty = true; label(F); } else { vw.textContent = vw0; lab.classList.remove('on'); }
     };
     F.syncMode = syncMode;
-    tb.addEventListener('click', () => { on = !on; M.save('fig3d', { on }); list.forEach(x => x.syncMode()); kick(); });
+    tb.addEventListener('click', () => { if (!API.supported) return; on = !on; M.save('fig3d', { on }); list.forEach(x => x.syncMode()); kick(); });
     bar.querySelectorAll('.cv').forEach(b => b.addEventListener('click', () => setView(F, b.dataset.v)));
 
     /* vuốt ngang để xoay */

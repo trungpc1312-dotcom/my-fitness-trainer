@@ -1,6 +1,6 @@
 /* Service worker của My Fitness Trainer.
    Đổi VERSION mỗi khi file app đổi để điện thoại tải bản mới. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const APP = 'mft-app-' + VERSION;
 const FONTS = 'mft-fonts-v1';
 const ASSETS = [
@@ -25,9 +25,13 @@ const ASSETS = [
 // có thể liệt kê thêm vào ASSETS để có sẵn offline ngay từ lần cài.
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(APP).then(c => Promise.all(ASSETS.map(u =>
-    c.add(new Request(u, { cache: 'reload' })).catch(() => null)
-  ))).then(() => self.skipWaiting()));
+  // file lõi phải tải đủ, thiếu một file thì install thất bại và bản cũ vẫn giữ nguyên;
+  // file tuỳ chọn (icon, thư viện 3D) lỗi thì bỏ qua.
+  const CORE = ['./', 'index.html', 'css/app.css', 'js/theme.js', 'js/app.js', 'js/zoom.js', 'js/pwa.js', 'js/log.js', 'manifest.webmanifest'];
+  e.waitUntil(caches.open(APP).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))
+    .then(() => Promise.all(ASSETS.filter(u => !CORE.includes(u)).map(u =>
+      c.add(new Request(u, { cache: 'reload' })).catch(() => null)))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

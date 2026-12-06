@@ -139,7 +139,6 @@ figure.anim.zm .ph{top:21px;right:96px}
 figure.anim.zm .stage.two>div:first-child .vw{left:0}
 .zclose{position:absolute;top:8px;right:8px;z-index:2;min-width:76px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
 /* /A */
-.tl button.k{background:#ff4d2e}.tl button.s{background:#454b55}
 /* B: log */
 .track.lg{display:grid;grid-template-columns:minmax(76px,max-content) 64px 10px 52px minmax(0,1fr);gap:6px;align-items:center}
 .track.lg-rep,.track.lg-sec{grid-template-columns:minmax(76px,max-content) 64px minmax(0,1fr)}
@@ -150,7 +149,7 @@ figure.anim.zm .stage.two>div:first-child .vw{left:0}
 .lg input:focus{border-color:var(--hot);outline:none}
 .lg .lx{color:var(--mute);text-align:center;font-size:14px}
 .lg .ltag{font-size:12px;line-height:1.2;color:var(--mute)}
-.lg .lr:has(.set.on) .ltag{color:var(--hot)}
+.lg .lr:has(.set.on) .ltag{color:var(--hot-ink)}
 .lg .set.on{color:var(--on-hot,#fff)}
 /* /B */
 
@@ -164,7 +163,7 @@ figure.anim.zm .stage.two>div:first-child .vw{left:0}
 .f3 canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 figure.anim.is3d .sv{display:none}
 figure.anim.is3d .f3{display:block}
-.f3b{display:flex;gap:6px;align-items:center;margin-top:4px}
+.f3b{display:flex;gap:6px;align-items:center;margin-top:4px}.f3b[hidden]{display:none}
 .f3b button{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
 .f3b .cv{display:none}
 figure.anim.is3d .f3b .cv{display:inline-block}

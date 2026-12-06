@@ -114,3 +114,10 @@ test('hình 2 tư thế (.stage.two) cũng phóng to được', async ({ page })
   await stage.locator('xpath=..').getByRole('button', { name: 'Đóng' }).click();
   await expect(stage.locator('xpath=..')).not.toHaveClass(/\bzm\b/);
 });
+
+test('nút phút chính trên dải thời gian đổi theo màu nhấn', async ({ page }) => {
+  await page.goto('/?test');
+  await page.evaluate(() => { document.documentElement.dataset.accent = 'lime'; });
+  const bg = await page.locator('#v-nguc .tl button.k').first().evaluate(e => getComputedStyle(e).backgroundColor);
+  expect(bg).toBe('rgb(212, 230, 0)');
+});
