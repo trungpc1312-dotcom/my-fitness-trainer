@@ -167,7 +167,9 @@
         g.textContent = R.bad ? 'sai số' : pg ? R.pg.tag : ({ hn: 'hôm nay', lt: 'lần trước', de: 'đề xuất' }[R.src] || '');
         g.className = 'ltag' + (pg ? ' lp lp-' + R.pg.dir : '');
         if (pg) { g.setAttribute('role', 'button'); g.tabIndex = 0; g.setAttribute('aria-controls', R.why.id);
-          g.setAttribute('aria-label', `${R.pg.tag}. Chạm để xem lý do`); g.setAttribute('aria-expanded', String(!R.why.hidden && R.why.textContent === R.pg.why)); }
+          /* BUG-12: lý do đang mở mà gợi ý đổi (vd đổi bài) → cập nhật nội dung */
+          if (!R.why.hidden && R.why.textContent !== R.pg.why) R.why.textContent = R.pg.why;
+          g.setAttribute('aria-label', `${R.pg.tag}. Chạm để xem lý do`); g.setAttribute('aria-expanded', String(!R.why.hidden)); }
         else { ['role', 'tabindex', 'aria-controls', 'aria-label', 'aria-expanded'].forEach(a => g.removeAttribute(a));
           // Không còn set nào của bài mang nhãn gợi ý → ẩn dòng lý do.
           if (!R.why.hidden && !rows.some(o => o.why === R.why && o.src === 'pg' && o.pg && !o.bad)) R.why.hidden = true; } }
@@ -201,11 +203,13 @@
 
       document.addEventListener('mft:set', ev => { const d = ev.detail || {}; if (d.view !== V.key) return;
         const R = find(d.ex, d.i); if (!R) return;
-        if (d.done) { check(R, true); record(R); R.src = 'hn'; } else { drop(R); R.src = 'u'; check(R, false); }
+        if (d.done) { if (R.src !== 'hn') R.prev = R.src; check(R, true); record(R); R.src = 'hn'; }
+        /* BUG-13: bỏ tick mà ô chưa bị sửa → điền lại như trước (gợi ý / lần trước / đề xuất) */
+        else { drop(R); if (R.prev && R.prev !== 'u') { delete R.prev; fill(R); return; } R.src = 'u'; check(R, false); }
         paintTag(R); });
       root.addEventListener('input', ev => { const x = ev.target; if (!x.classList || !(x.classList.contains('lkg') || x.classList.contains('lrep'))) return;
         const lr = x.closest('.lr'), R = lr && find(lr.dataset.ex, +lr.dataset.i); if (!R) return;
-        check(R, hasToday(R)); if (hasToday(R)) record(R); else { R.src = 'u'; paintTag(R); } });
+        delete R.prev; check(R, hasToday(R)); if (hasToday(R)) record(R); else { R.src = 'u'; paintTag(R); } });
     });
   };
   if (window.MFT) init(); else document.addEventListener('mft:ready', init);

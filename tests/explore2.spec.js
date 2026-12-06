@@ -226,8 +226,7 @@ test('bài thay Smith (kg/bên) giảm 10% theo bước 1,25: 15 → 13,75 (hồ
   await expect(row(page, '#n-b', 2).locator('input.lkg')).toHaveValue('13,75');
 });
 
-test('BUG-12 (Vừa): đang mở lý do của bài gốc, đổi sang bài thay cũng có gợi ý → dòng lý do cũ vẫn hiện', async ({ page }) => {
-  test.fail(!SHOW_BUGS, 'BUG-12: paintTag chỉ ẩn dòng lý do khi không còn nhãn gợi ý, không cập nhật nội dung');
+test('[đã sửa BUG-12] đang mở lý do của bài gốc, đổi sang bài thay cũng có gợi ý → dòng lý do cũ vẫn hiện', async ({ page }) => {
   const W = [c(5, 10), c(10, 5)], ok = [...W, c(15, 8), c(15, 8), c(15, 8)];
   const sm = [...W, c(15, 5), c(15, 5), c(15, 5)];
   await seed(page, { 'nguc.b': { [D1]: ok, [D2]: ok }, 'nguc.b~smith': { [D1]: sm, [D2]: sm } }, D3);
@@ -241,8 +240,7 @@ test('BUG-12 (Vừa): đang mở lý do của bài gốc, đổi sang bài thay 
   if (await why.isVisible()) await expect(why).not.toContainText('tăng');
 });
 
-test('BUG-13 (Nhẹ): bỏ tick một set đang có gợi ý → nhãn gợi ý biến mất, không quay lại "↑ tăng tạ"', async ({ page }) => {
-  test.fail(!SHOW_BUGS, 'BUG-13: sau drop() R.src = "u" nên nhãn trống, dù ô vẫn giữ số gợi ý');
+test('[đã sửa BUG-13] bỏ tick một set đang có gợi ý → nhãn gợi ý biến mất, không quay lại "↑ tăng tạ"', async ({ page }) => {
   const W = [c(5, 10), c(10, 5)], ok = [...W, c(15, 8), c(15, 8), c(15, 8)];
   await seed(page, { 'nguc.b': { [D1]: ok, [D2]: ok } }, D3);
   const r = row(page, '#n-b', 2);
