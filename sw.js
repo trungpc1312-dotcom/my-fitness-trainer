@@ -1,0 +1,76 @@
+/* Service worker của My Fitness Trainer.
+   Đổi VERSION mỗi khi file app đổi để điện thoại tải bản mới. */
+const VERSION = 'v1';
+const APP = 'mft-app-' + VERSION;
+const FONTS = 'mft-fonts-v1';
+const ASSETS = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'js/theme.js',
+  'js/app.js',
+  'js/zoom.js',
+  'js/pwa.js',
+  // module của builder khác — thiếu file thì bỏ qua, không làm hỏng install
+  'js/log.js',
+  'js/fig3d.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon-180.png',
+];
+// file vendor/ (thư viện 3D…) được cache khi dùng lần đầu nhờ cache-first bên dưới;
+// có thể liệt kê thêm vào ASSETS để có sẵn offline ngay từ lần cài.
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(APP).then(c => Promise.all(ASSETS.map(u =>
+    c.add(new Request(u, { cache: 'reload' })).catch(() => null)
+  ))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(
+    ks.filter(k => k.startsWith('mft-') && k !== APP && k !== FONTS).map(k => caches.delete(k))
+  )).then(() => self.clients.claim()));
+});
+
+const isFont = u => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (isFont(url)) { e.respondWith(fontSWR(e, req)); return; }
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(appFirst(req));
+});
+
+// cache-first cho file app; trang (navigate) bỏ qua ?query và dự phòng index.html khi offline
+async function appFirst(req) {
+  const c = await caches.open(APP);
+  const nav = req.mode === 'navigate';
+  const hit = await c.match(req, { ignoreSearch: nav }) || (nav ? await c.match('index.html') : null);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res && res.ok && res.type === 'basic') c.put(req, res.clone()).catch(() => {});
+    return res;
+  } catch (err) {
+    if (nav) { const idx = await c.match('./'); if (idx) return idx; }
+    return new Response('', { status: 503, statusText: 'Offline' });
+  }
+}
+
+// stale-while-revalidate cho font Google; offline mà chưa có thì để trình duyệt dùng font hệ thống
+async function fontSWR(e, req) {
+  const c = await caches.open(FONTS);
+  const hit = await c.match(req);
+  const net = fetch(req).then(res => {
+    if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()).catch(() => {});
+    return res;
+  }).catch(() => null);
+  if (hit) { e.waitUntil(net); return hit; }
+  const res = await net;
+  return res || new Response('', { status: 503, statusText: 'Offline' });
+}
