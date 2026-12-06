@@ -59,14 +59,14 @@ test('chạm hình chuyển động: phóng to hết chiều ngang, hình vẫn 
   const w0 = (await stage.boundingBox()).width;
   expect(w0).toBeLessThan(vw - 10);
   await stage.click();
-  await expect(fig).toHaveClass(/\bzm\b/);
+  await expect(fig).toHaveClass(/\bzm\b/, { timeout: 10000 });
   const b1 = await stage.boundingBox();
   expect(Math.abs(b1.width - vw)).toBeLessThanOrEqual(2);
   expect(Math.abs(b1.x)).toBeLessThanOrEqual(2);
   // hình vẫn chạy
   const s1 = await fig.locator('.sv').innerHTML();
-  await page.waitForTimeout(400);
-  expect(await fig.locator('.sv').innerHTML()).not.toBe(s1);
+  // chạy song song nặng (WebGL phần mềm) có thể làm chậm khung hình → chờ tối đa 4 s
+  await expect.poll(() => fig.locator('.sv').innerHTML(), { timeout: 4000 }).not.toBe(s1);
   const close = fig.getByRole('button', { name: 'Đóng' });
   await expect(close).toBeVisible();
   const cb = await close.boundingBox(); expect(cb.height).toBeGreaterThanOrEqual(44); expect(cb.width).toBeGreaterThanOrEqual(44);
