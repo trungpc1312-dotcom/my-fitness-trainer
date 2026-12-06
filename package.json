@@ -22,7 +22,8 @@
   "homepage": "https://github.com/trungpc1312-dotcom/my-fitness-trainer#readme",
   "devDependencies": {
     "@playwright/test": "^1.49.1",
-    "http-server": "^14.1.1"
+    "http-server": "^14.1.1",
+    "three": "0.170.0"
   },
   "private": true
 }

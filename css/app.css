@@ -112,3 +112,18 @@ body.gym .ex{padding:18px 0}
 .hd{padding-bottom:4px}.top.v{padding-top:8px}
 .tl button{flex:var(--d);background:#2c3038;border:0;border-radius:6px;color:#eef0f3;font:800 14px inherit;font-family:inherit;cursor:pointer;min-width:0;padding:0}
 .tl button.k{background:#ff4d2e}.tl button.s{background:#454b55}
+/* C: fig3d */
+.f3{display:none;position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:5/4;max-height:340px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.f3 canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+figure.anim.is3d .sv{display:none}
+figure.anim.is3d .f3{display:block}
+.f3b{display:flex;gap:6px;align-items:center;margin-top:4px}
+.f3b button{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
+.f3b .cv{display:none}
+figure.anim.is3d .f3b .cv{display:inline-block}
+.f3b .cv[aria-pressed=true]{background:var(--hot2);border-color:var(--hot)}
+.f3b .f3t{margin-left:auto;font-weight:800}
+.m3l{position:absolute;left:50%;top:50%;transform:translate(-50%,-140%);background:var(--band);color:#eef0f3;font:600 13px/1.3 "Be Vietnam Pro",system-ui,sans-serif;padding:5px 10px;border-radius:8px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s;z-index:1}
+.m3l.on{opacity:1}
+@media(max-width:360px){.f3b{gap:4px}.f3b button{padding:0 10px}}
+/* /C */
