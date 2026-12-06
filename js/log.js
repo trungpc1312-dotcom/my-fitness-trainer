@@ -58,8 +58,11 @@
     // Bước theo dụng cụ (spec D): tạ đòn +1,25 kg mỗi bên; tạ đơn +2 kg; máy/cáp +5 kg. Không tạ: +1 rep; giữ: +5 giây.
     // Nhận dụng cụ theo tên bài + đơn vị: 'kg/bên' còn dùng cho cáp và máy đạp đùi (số đĩa mỗi bên), nên chỉ
     // bài có chữ "tạ đòn" trong tên mới lấy bước 1,25.
-    const stepOf = (e, L, mode) => mode === 'rep' ? 1 : mode === 'sec' ? 5
-      : /tạ đòn/i.test(e.n || '') ? 1.25 : (unitOf(L) === 'kg/tay' || /tạ đơn/i.test(e.n || '')) ? 2 : 5;
+    // Dụng cụ: e.eq ('bar' | 'db' | 'mach') nếu có, không thì đoán theo tên. Smith tính như tạ đòn.
+    const eqOf = (e, L) => e.eq || (/smith|tạ đòn|thanh đòn|thanh ez|hít xà|xà đơn/i.test(e.n || '') ? 'bar'
+      : (unitOf(L) === 'kg/tay' || /tạ đơn|pullover|ôm tạ/i.test(e.n || '')) ? 'db' : 'mach');
+    const stepOf = (e, L, mode) => { if (mode === 'rep') return 1; if (mode === 'sec') return 5;
+      const q = eqOf(e, L); return q === 'bar' ? (unitOf(L) === 'kg/bên' ? 1.25 : 2.5) : q === 'db' ? 2 : 5; };
     const TAGS = { kg: ['↑ tăng tạ', '↓ giảm tạ', 'giữ tạ'], rep: ['↑ tăng rep', '↓ giảm rep', 'giữ rep'], sec: ['↑ tăng giây', '↓ giảm giây', 'giữ giây'] };
     // Quyết định cho một bài: null = không gợi ý (chưa có lịch sử, drop set, không rõ khoảng rep).
     // n = số set trên thẻ. Trả {dir: 'up'|'down'|'hold', k, r, tag, why}.
@@ -148,7 +151,13 @@
       // API cho module khác (đổi bài): ghi log bài trong thẻ dưới khoá khác và điền lại.
       // e2: dữ liệu bài thay (meta, warm, timer…); L: mảng mức tạ theo set của bài thay.
       API.rekey[V.key] = (exId, key2, e2, L) => rows.filter(R => R.e.id === exId).forEach(R => {
-        R.key = key2 || (V.key + '.' + exId); if (e2) R.e2 = e2; else delete R.e2; R.L = L !== undefined ? L : L0(R.e, V.args()); fill(R); });
+        R.key = key2 || (V.key + '.' + exId); if (e2) R.e2 = e2; else delete R.e2; R.L = L !== undefined ? L : L0(R.e, V.args()); fill(R);
+        /* N2: nút set đi theo bản ghi hôm nay của khoá đang dùng */
+        const D = M.DONE && M.DONE[V.key]; if (D) D.set(exId, R.i, hasToday(R)); });
+      /* N2: "Buổi mới" xoá bản ghi hôm nay của mọi khoá thuộc tab (bài gốc và bài thay) */
+      document.addEventListener('mft:reset', ev => { if ((ev.detail || {}).view !== V.key) return; const t = today();
+        Object.keys(LOG).forEach(k => { if (k.indexOf(V.key + '.') !== 0 || !LOG[k][t]) return; delete LOG[k][t]; if (!Object.keys(LOG[k]).length) delete LOG[k]; });
+        put(); rows.forEach(fill); });
       API.rows[V.key] = rows;
       SUG[V.key] = exId => { const R = rows.find(R => R.e.id === exId && R.i >= ((R.e2 || R.e).warm || 0)); if (!R) return null;
         const P = decide(R.key, R.e2 || R.e, R.L, R.mode, R.n, today()); return P && { ...P }; };

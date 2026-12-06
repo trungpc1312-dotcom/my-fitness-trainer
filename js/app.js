@@ -625,7 +625,7 @@ ANIM.vai.f=Object.assign({},ANIM.vai.b,{tp:[.2,1,0,2],ck:null,bad:null});
 const $=s=>document.querySelector(s);
 const r=x=>Math.max(0,Math.round(x/2.5)*2.5);
 function kg(x,u=''){const v=r(x);return String(v).replace('.',',')+' kg'+u}
-const TEST=/[?&]test\b/.test(location.search),PFX=TEST?'test:':'';
+const TEST=/[?&]test\b/.test(location.search),PFX=TEST?'test:':'',DONE={};
 const TODAY=(TEST&&(location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})\b/)||[])[1])||(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date());
 const load=k=>{try{return JSON.parse(localStorage.getItem(PFX+k))||{}}catch(e){return {}}};
 const save=(k,v)=>{try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}};
@@ -770,7 +770,8 @@ ${e.safe?`<p class="safe">${e.safe}</p>`:''}
   if(ev.target.classList.contains('bw')){document.querySelectorAll('.bw').forEach(i=>{if(i!==ev.target)i.value=ev.target.value});save('gym-bw',{bw:ev.target.value.slice(0,8)})}
   save('nguc60-calc',{bk:$('#n-bk').value.slice(0,8),br:$('#n-br').value.slice(0,8)});save('bung20-calc',{ck:$('#b-ck').value.slice(0,8)});save('taysau15-calc',{pd:$('#t-pd').value.slice(0,8)});save('vai40-calc',{sp:$('#v-sp').value.slice(0,8)});save('taytruoc15-calc',{c:$('#tt-c').value.slice(0,8)});save('chan60-calc',{sq:$('#c-sq').value.slice(0,8)});save('lung60-calc',{row:$('#l-row').value.slice(0,8),pu:$('#l-pu').value.slice(0,4)});
   VIEWS.forEach(x=>x.paintLoad&&x.paintLoad())});
- q('.reset').addEventListener('click',()=>{for(const k in done){if(k==='_d'||!Array.isArray(done[k]))continue;done[k].forEach((on,i)=>{if(on)document.dispatchEvent(new CustomEvent('mft:set',{detail:{view:V.key,ex:k,i,done:false,btn:null}}))})}for(const k in done)delete done[k];done._d=TODAY;save(V.store+'-done',done);paint();stop()});
+ q('.reset').addEventListener('click',()=>{document.dispatchEvent(new CustomEvent('mft:reset',{detail:{view:V.key}}));for(const k in done){if(k==='_d'||!Array.isArray(done[k]))continue;done[k].forEach((on,i)=>{if(on)document.dispatchEvent(new CustomEvent('mft:set',{detail:{view:V.key,ex:k,i,done:false,btn:null}}))})}for(const k in done)delete done[k];done._d=TODAY;save(V.store+'-done',done);paint();stop()});
+ DONE[V.key]={set:(ex,i,on)=>{const a=done[ex]||(done[ex]=[]);a[i]=!!on;save(V.store+'-done',done);paint()}};
 });
 
 $('#tplus').addEventListener('click',()=>{left+=15;$('#tt').textContent=fmt(left);if(!iv){$('#timer').classList.remove('done');iv=setInterval(tick,1000)}});
@@ -791,7 +792,9 @@ const gb=$('#gymbtn');const setGym=on=>{document.body.classList.toggle('gym',on)
 setGym(!!load('gym-mode').on);gb.addEventListener('click',()=>setGym(!document.body.classList.contains('gym')));
 window.addEventListener('hashchange',route);route();
 startAnims();
-window.MFT={VIEWS,ANIM,frame,svgWrap,solve,lerp,load,save,kg,r,TEST,PFX,ANS};
+/* V1: app mở qua đêm → mở lại sang ngày mới thì tải lại để reset set/bài thay */
+if(!TEST){const now=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const chk=()=>{if(!document.hidden&&now()!==TODAY)location.reload()};document.addEventListener('visibilitychange',chk);addEventListener('pageshow',chk);addEventListener('focus',chk)}
+window.MFT={DONE,VIEWS,ANIM,frame,svgWrap,solve,lerp,load,save,kg,r,TEST,PFX,ANS};
 document.dispatchEvent(new CustomEvent('mft:ready'));
 
 }

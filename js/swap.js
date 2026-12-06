@@ -96,7 +96,7 @@
         if (fig && !x.same) { const p = document.createElement('p'); p.className = 'swfig swa'; p.textContent = 'Hình của bài gốc, chỉ để tham khảo tư thế.'; fig.before(p); }
         if (x.ln) { const p = document.createElement('p'); p.className = 'lnote swa'; p.textContent = x.ln; body.querySelector(':scope > .track').after(p); }
         const L = paintAlt(C, false);
-        M.log.rekey[vk](id, `${vk}.${id}~${x.id}`, { meta, warm: e.warm || 0 }, L);
+        M.log.rekey[vk](id, `${vk}.${id}~${x.id}`, { meta, warm: e.warm || 0, n: x.n, eq: x.eq }, L);
         ST[vk + '.' + id] = x.id;
       } else {
         C.h3.innerHTML = orig.h3;
