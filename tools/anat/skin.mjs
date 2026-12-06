@@ -240,3 +240,39 @@ export function cutMesh(pos, idx, f) {
   /* bỏ tam giác quá nhỏ sinh ra khi đường cắt sát đỉnh */
   return { pos: Float32Array.from(P), idx: Uint32Array.from(out), n0: pos.length / 3, par };
 }
+
+/* lấp lỗ nhỏ: tìm vòng biên, vòng nào thoả `ok(loop)` thì thêm đỉnh tâm và quạt tam giác (đúng chiều) */
+export function fillHoles(pos, idx, ok) {
+  const cnt = new Map();
+  for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) { const a = idx[t + k], b = idx[t + (k + 1) % 3], key = a < b ? a * 4294967296 + b : b * 4294967296 + a; cnt.set(key, (cnt.get(key) || 0) + 1); }
+  const next = new Map();
+  for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) { const a = idx[t + k], b = idx[t + (k + 1) % 3], key = a < b ? a * 4294967296 + b : b * 4294967296 + a; if (cnt.get(key) === 1) next.set(b, a); /* biên đi ngược chiều tam giác */ }
+  const P = Array.from(pos), out = Array.from(idx), seen = new Set(); let filled = 0;
+  for (const s of next.keys()) {
+    if (seen.has(s)) continue;
+    const loop = []; let v = s, guard = 0;
+    while (v != null && !seen.has(v) && guard++ < 5000) { seen.add(v); loop.push(v); v = next.get(v); }
+    if (v !== s || loop.length < 3 || !ok(loop.map(i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]))) continue;
+    const c = [0, 0, 0]; for (const i of loop) for (let k = 0; k < 3; k++) c[k] += P[i * 3 + k] / loop.length;
+    const ci = P.length / 3; P.push(...c);
+    for (let j = 0; j < loop.length; j++) out.push(loop[j], loop[(j + 1) % loop.length], ci);
+    filled++;
+  }
+  return { pos: Float32Array.from(P), idx: Uint32Array.from(out), filled };
+}
+
+/* làm mượt đường biên (mép vải, mép tóc): mỗi đỉnh biên kéo về trung bình hai đỉnh biên kề */
+export function smoothBoundary(pos, idx, its, k = .5) {
+  const n = pos.length / 3, A = adjacency(n, idx), bd = boundary(n, idx);
+  /* chỉ cạnh biên: cạnh dùng một lần */
+  const cnt = new Map();
+  for (let t = 0; t < idx.length; t += 3) for (let q = 0; q < 3; q++) { const a = idx[t + q], b = idx[t + (q + 1) % 3], key = a < b ? a * 4294967296 + b : b * 4294967296 + a; cnt.set(key, (cnt.get(key) || 0) + 1); }
+  const nb = new Map();
+  for (const [key, c] of cnt) if (c === 1) { const a = Math.floor(key / 4294967296), b = key % 4294967296; (nb.get(a) || nb.set(a, []).get(a)).push(b); (nb.get(b) || nb.set(b, []).get(b)).push(a); }
+  for (let it = 0; it < its; it++) {
+    const G = pos.slice();
+    for (const [i, L] of nb) { if (L.length !== 2) continue; for (let c = 0; c < 3; c++) G[i * 3 + c] = pos[i * 3 + c] * (1 - k) + k * (pos[L[0] * 3 + c] + pos[L[1] * 3 + c]) / 2; }
+    pos.set(G);
+  }
+  return bd;
+}
