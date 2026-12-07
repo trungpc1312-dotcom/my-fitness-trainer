@@ -133,6 +133,16 @@ const CFG = {
     roles: { quad: 1, glute: 1, ham: 2, lowb: 2 }, shadow: [0, -4, 36, 30] },
 };
 
+/* ---------- mở rộng: bài 3D khai báo ở file riêng js/pose3d/*.js ----------
+   Mỗi file (script thường, nạp TRƯỚC js/fig3d.js) đẩy vào window.MFT3D_Q một hàm H => ({ pose, cfg, eq }):
+   - pose: { tên: k => J }   (k 0 = A, 1 = B; J giống POSE có sẵn)
+   - cfg:  { 'view|id': {...} } (giống CFG; cfg.eq có thể gồm tên dụng cụ mới)
+   - eq:   { tên: (ctx) => ({ update(J) {} } | void) }  ctx = { scene, G, eqm, cfg, THREE, H }
+   H = trợ giúp dùng chung (V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, ANK, BENCH). */
+const EQX = {};
+const H3 = { THREE, V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, ANK, BENCH, POSE, CFG };
+(window.MFT3D_Q || []).forEach(f => { try { const x = f(H3) || {}; Object.assign(POSE, x.pose || {}); Object.assign(CFG, x.cfg || {}); Object.assign(EQX, x.eq || {}); } catch (err) { console.warn('pose3d', err); } });
+
 /* ---------- màu từ biến CSS (light-dark được trình duyệt giải) ---------- */
 let probe;
 function cssColor(v) {
@@ -273,6 +283,7 @@ function build(cfg) {
       scene.add(g); return g;
     });
   }
+  E.x = cfg.eq.filter(n => EQX[n]).map(n => EQX[n]({ scene, G, eqm, cfg, THREE, H: H3 })).filter(Boolean);
   if (cfg.eq.includes('rack')) {
     const g = new THREE.Group(), H = 132, zs = [24, -34];
     [44, -44].forEach(x => zs.forEach(z => { const p = eqm(G.box, 'rack'); p.scale.set(4, H, 4); p.position.set(x, H / 2, z); g.add(p); }));
@@ -356,6 +367,7 @@ function build(cfg) {
   }
   function eqUpdate(J) {
     if (E.bar && J.bar) E.bar.position.copy(J.bar);
+    if (E.x) E.x.forEach(x => x.update && x.update(J));
     if (E.db && J.db) J.db.forEach((d, i) => { E.db[i].position.copy(d.c); E.db[i].quaternion.setFromUnitVectors(X, d.ax); });
     const sh = cfg.shadow; shadow.position.set(J.pc.x + sh[0], .05, (cfg.pose === 'bench' ? 0 : J.pc.z) + sh[1]); shadow.scale.set(sh[2], sh[3], 1);
   }

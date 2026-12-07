@@ -86,3 +86,21 @@ Tiêu chí:
 - Cáp/máy nhẹ: nếu mức tạ hiện tại < 20 kg (mỗi bên hoặc tổng) thì bước tăng/giảm 2,5 kg; từ 20 kg trở lên giữ +5 kg.
 - Sửa các lỗi nhỏ GĐ2 a–f: (a) đồng hồ nghỉ và dòng "tiếp theo" dùng tên bài thay khi đang đổi bài; (b) ép cáp thấp lên: thay bài máy bướm bằng bài thay nhắm ngực trên; (c) "đạp đùi hẹp": form thống nhất "chân rộng bằng hông"; (d) thanh Smith thống nhất trừ 15 kg; (e) đạp đùi nặng hạ còn 1,0 × cân nặng/bên; (f) khởi động xoay vai ngoài với cáp có nút đổi bài (thay bằng dây kháng lực/tạ đơn nằm nghiêng).
 - Nhân vật có da: sửa mặt gãy khúc + tông da mặt + mép tóc; mảng trắng ở nách; màu đỏ thành khối cơ rõ (không loang); cơ chính nằm dưới quần (đùi trước, mông) thể hiện rõ; vải quần nhăn khi nằm ghế.
+
+## Giai đoạn 3 (người dùng chốt 07/12)
+
+### I. Sao lưu / khôi phục
+- Nút "Xuất dữ liệu" tạo 1 file `my-fitness-trainer-YYYY-MM-DD.json` (mọi khoá lưu của app: log kg×rep, set đã xong, đổi bài, màu, cân nặng/1RM, cài đặt 3D). Trên điện thoại dùng chia sẻ/tải xuống.
+- Nút "Nhập dữ liệu" chọn file; gộp với dữ liệu trên máy: trùng bài + ngày thì giữ bản ghi mới hơn (theo thời điểm ghi `t`), không mất buổi nào. File sai định dạng → báo lỗi, không đổi gì.
+- Đặt ở chân trang (không thêm màn hình Cài đặt riêng). Chữ tiếng Việt, nút ≥44px.
+
+### J. Hình 3D cho mọi bài chính
+- 30 bài chính còn lại (bỏ khởi động `w`, giãn cơ `z` và nguc.f, taysau.d) có hình 3D nhân vật có da như 3 bài mẫu, đúng động tác, đúng nhịp `tp`, đúng cơ chính/phụ theo nội dung bài.
+- Dụng cụ vẽ đơn giản, đúng hình dáng (cột cáp, máy, ghế dốc, xà đơn, ghế La Mã, máy đạp đùi…). Khai báo trong `js/pose3d/*.js` qua `window.MFT3D_Q` (xem chú thích trong js/fig3d.js và js/pose3d/eq.js).
+
+Tiêu chí:
+19. Khi bấm Xuất rồi xoá dữ liệu và Nhập lại file thì mọi số kg×rep, đổi bài, màu, cân nặng trở lại như cũ.
+20. Khi Nhập file vào máy đã có buổi khác thì có đủ buổi của cả hai; trùng ngày thì giữ bản mới hơn.
+21. Khi Nhập file hỏng thì hiện báo lỗi tiếng Việt, dữ liệu không đổi.
+22. Khi mở bất kỳ bài chính nào thì có hình 3D chạy đúng động tác, tay cầm đúng dụng cụ, chân trên sàn/bệ, không xuyên ghế/máy, check() = 0.
+23. Khi chạm cơ chính của bài thì hiện đúng tên + "cơ chính".
