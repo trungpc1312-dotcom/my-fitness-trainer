@@ -328,6 +328,12 @@
 </div></main>
 </div>
 
+<footer class="bk" id="bk" aria-label="Sao lưu dữ liệu"><div class="wrap">
+<div class="bkrow"><button type="button" class="bkbtn" id="bkout">Xuất dữ liệu</button><button type="button" class="bkbtn" id="bkin">Nhập dữ liệu</button></div>
+<p class="bkl" id="bklast">Lần xuất gần nhất: chưa có</p>
+<input type="file" id="bkfile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1">
+</div></footer>
+
 <div class="timer" id="timer" role="status" aria-live="polite">
 <div class="t" id="tt">0:00</div><div class="l" id="tlbl">Nghỉ</div>
 <button class="ghost" id="tplus" type="button">+15"</button><button class="ghost" id="tskip" type="button">Bỏ qua</button>
@@ -339,6 +345,7 @@
 <script src="js/log.js"></script>
 <script src="js/alts.js"></script>
 <script src="js/swap.js"></script>
+<script src="js/backup.js"></script>
 <script src="js/pose3d/eq.js"></script>
 <script type="module" src="js/fig3d.js"></script>
 

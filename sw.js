@@ -16,6 +16,7 @@ const ASSETS = [
   'js/log.js',
   'js/alts.js',
   'js/swap.js',
+  'js/backup.js',
   'js/pose3d/eq.js', 'js/fig3d.js',
   'vendor/three/three.module.min.js',
   // mô hình giải phẫu cho hình 3D (BodyParts3D, CC BY 4.0) — tuỳ chọn, lỗi thì hình 3D dùng người khối
@@ -32,7 +33,7 @@ const ASSETS = [
 self.addEventListener('install', e => {
   // file lõi phải tải đủ, thiếu một file thì install thất bại và bản cũ vẫn giữ nguyên;
   // file tuỳ chọn (icon, thư viện 3D) lỗi thì bỏ qua.
-  const CORE = ['./', 'index.html', 'css/app.css', 'js/theme.js', 'js/app.js', 'js/zoom.js', 'js/pwa.js', 'js/log.js', 'js/alts.js', 'js/swap.js', 'manifest.webmanifest'];
+  const CORE = ['./', 'index.html', 'css/app.css', 'js/theme.js', 'js/app.js', 'js/zoom.js', 'js/pwa.js', 'js/log.js', 'js/alts.js', 'js/swap.js', 'js/backup.js', 'manifest.webmanifest'];
   e.waitUntil(caches.open(APP).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))
     .then(() => Promise.all(ASSETS.filter(u => !CORE.includes(u)).map(u =>
       c.add(new Request(u, { cache: 'reload' })).catch(() => null)))))
