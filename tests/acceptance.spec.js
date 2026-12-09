@@ -240,7 +240,7 @@ test.describe('Tiêu chí 6: chạm hình → phóng to hết chiều ngang, ch�
   test('hình 2D: phóng to sát hai mép, vẫn chạy, chạm lại thu về', async ({ page }) => {
     const errs = watchErrors(page);
     await page.goto('/?test');
-    const fig = page.locator('#v-nguc figure.anim[data-a="nguc|a"]');
+    const fig = page.locator('#v-nguc figure.anim[data-a="nguc|f"]');
     const st = fig.locator('.stage');
     await st.scrollIntoViewIfNeeded();
     const vw = await page.evaluate(() => document.documentElement.clientWidth);
