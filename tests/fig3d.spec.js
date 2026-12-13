@@ -46,9 +46,9 @@ test('3 bài mẫu hiện hình 3D (hoặc giữ 2D khi không có WebGL), bài 
     }
   }
   // các bài khác không có canvas
-  expect(await page.locator('figure.anim:not([data-a="nguc|b"]):not([data-a="vai|b"]):not([data-a="chan|a"]) canvas').count()).toBe(0);
+  expect(await page.locator('figure.anim:not(.is3d) canvas').count()).toBe(0);
   await page.evaluate(() => { location.hash = 'nguc'; });
-  await expect(fig(page, 'nguc|a').locator('.sv svg')).toBeVisible();
+  await expect(fig(page, 'nguc|f').locator('.sv svg')).toBeVisible();
   expect(errs).toEqual([]);
 });
 

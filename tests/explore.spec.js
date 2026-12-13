@@ -141,7 +141,7 @@ test('[đã sửa BUG-02] màu vàng chanh trên nền sáng: nhãn "hôm nay" c
 
 test('phóng to rồi chuyển tab / bật chế độ tập: hình thu lại, không tràn ngang, quay lại vẫn bấm được', async ({ page }) => {
   await page.goto('/?test');
-  const fig = page.locator('#v-nguc figure.anim[data-a="nguc|a"]');
+  const fig = page.locator('#v-nguc figure.anim[data-a="nguc|f"]');
   await fig.locator('.stage').scrollIntoViewIfNeeded();
   await fig.locator('.stage').click();
   await expect(fig).toHaveClass(/\bzm\b/);
@@ -336,7 +336,7 @@ test('xoay ngang màn hình: không tràn ngang, hình đang phóng to co giãn 
   test.skip(isIphone(), 'không đổi khổ màn hình trong iPhone Safari giả lập');
   await page.goto('/?test');
   const v = page.viewportSize();
-  const fig = page.locator('#v-nguc figure.anim[data-a="nguc|a"]');
+  const fig = page.locator('#v-nguc figure.anim[data-a="nguc|f"]');
   await fig.locator('.stage').scrollIntoViewIfNeeded();
   await fig.locator('.stage').click();
   await expect(fig).toHaveClass(/\bzm\b/);

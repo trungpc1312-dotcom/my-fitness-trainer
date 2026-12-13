@@ -9,7 +9,7 @@ const S3 = 82;
 const LEN = { ua: 20.75, fa: 19.27, th: 34.77, sn: 31.53 };
 const BODY = { sh: { u: 40.9, lf: 13.1 }, hip: 6.67, head: { u: 61.2, fw: 0.14 }, chest: 11.9, back: 10.5 };
 const HAND = { len: 7.4, palm: 1.5 }; /* cổ tay → tâm nắm tay, và độ lệch về phía lòng bàn tay */
-const MUS = { chest: 'Ngực lớn', fdelt: 'Vai trước', tri: 'Tay sau', sdelt: 'Vai giữa', traps: 'Cơ thang', quad: 'Đùi trước', glute: 'Mông', ham: 'Đùi sau', lowb: 'Cơ dựng sống', lats: 'Cơ xô', rdelt: 'Vai sau', bi: 'Tay trước', calf: 'Bắp chân' };
+const MUS = { chest: 'Ngực lớn', fdelt: 'Vai trước', tri: 'Tay sau', sdelt: 'Vai giữa', traps: 'Cơ thang', quad: 'Đùi trước', glute: 'Mông', ham: 'Đùi sau', lowb: 'Cơ dựng sống', lats: 'Cơ xô', rdelt: 'Vai sau', bi: 'Tay trước', calf: 'Bắp chân', abs: 'Cơ bụng', infra: 'Cơ dưới gai', teres: 'Cơ tròn lớn', fore: 'Cẳng tay', serr: 'Cơ răng cưa trước', add: 'Cơ khép đùi', brach: 'Cơ cánh tay', gmed: 'Mông nhỡ' };
 const VW = { b: 'Nhìn từ sau', f: 'Nhìn chính diện', s: 'Nhìn ngang', t: 'Nhìn từ trên xuống', x: 'Xoay tự do' };
 const ANK = 5.54; /* độ cao khớp cổ chân khi lòng bàn chân (da) đặt trên sàn */
 const BENCH = { top: 29, w: 10, z0: -58, z1: 54 };
@@ -132,6 +132,16 @@ const CFG = {
   'chan|a': { pose: 'squat', start: 's', side: 90, tgt: V(0, 70, -4), R: 80, eq: ['rack', 'bar'],
     roles: { quad: 1, glute: 1, ham: 2, lowb: 2 }, shadow: [0, -4, 36, 30] },
 };
+
+/* ---------- mở rộng: bài 3D khai báo ở file riêng js/pose3d/*.js ----------
+   Mỗi file (script thường, nạp TRƯỚC js/fig3d.js) đẩy vào window.MFT3D_Q một hàm H => ({ pose, cfg, eq }):
+   - pose: { tên: k => J }   (k 0 = A, 1 = B; J giống POSE có sẵn)
+   - cfg:  { 'view|id': {...} } (giống CFG; cfg.eq có thể gồm tên dụng cụ mới)
+   - eq:   { tên: (ctx) => ({ update(J) {} } | void) }  ctx = { scene, G, eqm, cfg, THREE, H }
+   H = trợ giúp dùng chung (V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, ANK, BENCH). */
+const EQX = {};
+const H3 = { THREE, V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, ANK, BENCH, POSE, CFG };
+(window.MFT3D_Q || []).forEach(f => { try { const x = f(H3) || {}; Object.assign(POSE, x.pose || {}); Object.assign(CFG, x.cfg || {}); Object.assign(EQX, x.eq || {}); } catch (err) { console.warn('pose3d', err); } });
 
 /* ---------- màu từ biến CSS (light-dark được trình duyệt giải) ---------- */
 let probe;
@@ -273,6 +283,7 @@ function build(cfg) {
       scene.add(g); return g;
     });
   }
+  E.x = cfg.eq.filter(n => EQX[n]).map(n => EQX[n]({ scene, G, eqm, cfg, THREE, H: H3 })).filter(Boolean);
   if (cfg.eq.includes('rack')) {
     const g = new THREE.Group(), H = 132, zs = [24, -34];
     [44, -44].forEach(x => zs.forEach(z => { const p = eqm(G.box, 'rack'); p.scale.set(4, H, 4); p.position.set(x, H / 2, z); g.add(p); }));
@@ -356,6 +367,7 @@ function build(cfg) {
   }
   function eqUpdate(J) {
     if (E.bar && J.bar) E.bar.position.copy(J.bar);
+    if (E.x) E.x.forEach(x => x.update && x.update(J));
     if (E.db && J.db) J.db.forEach((d, i) => { E.db[i].position.copy(d.c); E.db[i].quaternion.setFromUnitVectors(X, d.ax); });
     const sh = cfg.shadow; shadow.position.set(J.pc.x + sh[0], .05, (cfg.pose === 'bench' ? 0 : J.pc.z) + sh[1]); shadow.scale.set(sh[2], sh[3], 1);
   }
@@ -402,7 +414,7 @@ function loadAnat() {
   const base = new URL('../vendor/anat/', import.meta.url);
   const get = (f, t) => fetch(new URL(f, base)).then(r => { if (!r.ok) throw new Error(r.status); return r[t](); });
   AN.p = Promise.all([get('body.json', 'json'), get('body.bin', 'arrayBuffer')])
-    .then(([m, b]) => { AN.d = parseAnat(m, b); AN.st = 'ok'; return AN.d; })
+    .then(([m, b]) => { AN.d = parseAnat(m, b); /* nhóm cơ chưa có vai trò nhưng có tên → tự làm vai trò để tô màu/chạm */ AN.d.groups.forEach(q => { if (!q.role && MUS[q.k]) q.role = q.k; }); AN.st = 'ok'; return AN.d; })
     .catch(() => { AN.st = 'fail'; AN.d = null; return null; });
   return AN.p;
 }
@@ -515,7 +527,8 @@ function poseBones(J, out) {
   const tor = basis(J.pc, J.lf, J.u, J.fw), qt = new THREE.Quaternion().setFromRotationMatrix(tor);
   set(0, tor);
   /* đầu giữ hướng nhìn gần thẳng khi thân nghiêng trước (đứng); nằm thì đầu theo thân */
-  const lean = J.u.y > .3 ? Math.atan2(J.u.z, J.u.y) : 0, qh = _q.setFromAxisAngle(J.lf, -.65 * lean);
+  /* chuyển mượt theo độ dựng thân (tránh đầu giật khi thân đi qua ngưỡng); J.headFollow: đầu luôn theo thân */
+  const wy = J.headFollow ? 0 : Math.max(0, Math.min(1, (J.u.y - .1) / .4)), lean = wy * wy * (3 - 2 * wy) * Math.atan2(J.u.z, Math.max(1e-3, J.u.y)), qh = _q.setFromAxisAngle(J.lf, -.65 * lean);
   set(1, basis(J.head, J.lf.clone().applyQuaternion(qh), J.u.clone().applyQuaternion(qh), J.fw.clone().applyQuaternion(qh)));
   for (let i = 0; i < 2; i++) {
     /* đai vai nâng theo độ dang/gập của cánh tay (nhịp vai–cánh tay ~1/4 góc vượt 30°), xoay quanh khớp ức-đòn */
@@ -849,7 +862,12 @@ function init() {
     raf = requestAnimationFrame(loop);
     if (now - last < 32) return; /* ~30 khung/giây */
     last = now;
-    live.forEach(F => frame(F, now));
+    /* nhiều hình cùng hiện: hình gần giữa màn hình (hoặc đang phóng to) chạy ~30 khung/giây, các hình khác ~4 khung/giây */
+    if (live.length > 1) {
+      const mid = innerHeight / 2, dist = F => { if (F.fig.classList.contains('zm')) return -1; const r = F.stage.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); };
+      const main = live.reduce((a, b) => dist(b) < dist(a) ? b : a);
+      live.forEach(F => { if (F === main || F.dirty && F.anim || now - (F.slow || 0) >= 250) { if (F !== main) F.slow = now; frame(F, now); } });
+    } else live.forEach(F => frame(F, now));
   }
   function frame(F, now) {
     if (!F.r && !setup(F)) return;

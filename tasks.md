@@ -15,3 +15,10 @@
 - Sao lưu/xuất/nhập; 3D toàn bộ 44 bài.
 ## Giai đoạn 4
 - Icon chính thức, thử trên điện thoại thật, sửa góp ý.
+
+## Giai đoạn 3
+- [ ] I (builder I, feat/i-backup): sao lưu/khôi phục — js/backup.js, khối CSS /* I */, chân trang index.html, tests/backup.spec.js.
+- [ ] J1 (feat/j1-push): Ngực a,c,d,e + Tay sau a,b,c → js/pose3d/push.js, tests/pose-push.spec.js.
+- [ ] J2 (feat/j2-pull): Vai a,c,d,e,f + Lưng a,b,c,d,e,f → js/pose3d/pull.js, tests/pose-pull.spec.js.
+- [ ] J3 (feat/j3-legs): Tay trước a,b,c + Chân b,c,d,e,f + Bụng a,b,c,d,e → js/pose3d/legs.js, tests/pose-legs.spec.js.
+- [ ] G3 (feat/g3-face): dựng lại khuôn mặt.
