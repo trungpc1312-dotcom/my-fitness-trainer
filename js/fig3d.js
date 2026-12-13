@@ -672,6 +672,7 @@ function attachAnat(g) {
         /* mặt hướng thẳng nhận ít ánh sáng trời hơn ngực → nâng nhẹ để cùng tông với thân */
         c.copy(P.skin).multiplyScalar(1 + .1 * sstep(1.5, 1.56, d.pos[i * 3 + 1])).lerp(P.lip, d.aux[i * 4] / 255);
         if (gr && gr.mat === 'm' && !roles[gr.role]) c.multiplyScalar(1 - .07 * e * e);
+        c.multiplyScalar(1 - .32 * d.aux[i * 4 + 3] / 255); /* bóng mềm nướng sẵn (hốc mắt, dưới mũi/môi/hàm) */
         c.lerp(P.hair, d.aux[i * 4 + 2] / 255);
       }
       arr[i * 3] = Math.round(Math.min(1, c.r) * 255); arr[i * 3 + 1] = Math.round(Math.min(1, c.g) * 255); arr[i * 3 + 2] = Math.round(Math.min(1, c.b) * 255);

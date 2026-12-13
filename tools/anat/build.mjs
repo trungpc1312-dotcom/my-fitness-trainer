@@ -14,6 +14,7 @@ import { openAtlas, SRC } from './src.mjs';
 import { GROUPS, PICK, RENDER, BONE_TGT, norm } from './select.mjs';
 import { buildLats } from './lats.mjs';
 import { restJoints, BONES, skinWeights } from './rig.mjs';
+import { rebuildHead, facePaint, cavityAO, hairline } from './face.mjs';
 import { weld, subdivide, normals, adjacency, boundary, smoothField, taubin, TriGrid, fiberFrames, outerShell, cutMesh, fillHoles, smoothBoundary } from './skin.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -112,6 +113,16 @@ const nearArm = p => { const s = p[0] >= 0 ? 0 : 1, a = J.el[s], b = J.tip[s], d
   const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / L2)); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t, p[2] - a[2] - d[2] * t) < 0.045 || (Math.abs(p[0]) > 0.205 && p[1] > 0.7); };
 const regF = (pos, m1, m2) => { const n = pos.length / 3, f = new Float32Array(n); for (let i = 0; i < n; i++) { const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]; f[i] = nearArm(p) ? -1 : Math.min(waistY(p[0], p[2]) - m1 - p[1], p[1] - hemY(p[0], p[2]) - m2); } return f; };
 S = subdivide(S.pos, S.idx);
+/* ---------- đầu dựng mới (G3): mặt điêu khắc bằng SDF + tóc khối, nối liền da cổ ---------- */
+const EYES = deco.filter(m => m.key === 'iris').map(ir => {
+  const n = ir.pos.length / 3, c = [0, 0, 0], nn = [0, 0, 0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { c[k] += ir.pos[i * 3 + k] / n; nn[k] += ir.nrm[i * 3 + k]; }
+  const L = Math.hypot(...nn); for (let k = 0; k < 3; k++) nn[k] /= L; if (nn[2] < 0) for (let k = 0; k < 3; k++) nn[k] = -nn[k];
+  const r = 0.0118; return { c: c.map((v, k) => v - nn[k] * (r + 0.0009)), r, iris: c };
+}).sort((a, b) => b.c[0] - a.c[0]);
+const RH = rebuildHead(S, EYES, { log, dump: process.env.DUMP ? (o => { fs.writeFileSync('/tmp/g/head.json', JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, m]) => [k, { pos: Array.from(m.pos, v => +v.toFixed(5)), idx: Array.from(m.idx) }])))); process.exit(0); }) : null });
+S = weld(RH.S.pos, RH.S.idx, MS.generatePositionRemap(RH.S.pos, 3));
+const FM = RH.M, HL = hairline(FM);
 let nv = S.pos.length / 3, SN = normals(S.pos, S.idx);
 const A = adjacency(nv, S.idx);
 log('da', nv, 'đỉnh', S.idx.length / 3, 'tam giác');
@@ -132,7 +143,7 @@ for (let i = 0; i < nv; i++) {
   const p = v3(S.pos, i), n = v3(SN, i);
   const agree = (t, lim) => grid.Nm[t * 3] * n[0] + grid.Nm[t * 3 + 1] * n[1] + grid.Nm[t * 3 + 2] * n[2] > lim;
   const ht = grid.query(p[0], p[1], p[2], t => srcs[grid.mesh[t]].tgt && agree(t, .25), 3);
-  let w = handFade(p) * (1 - ss(1.47, 1.51, p[1])) * ss(0.07, 0.11, p[1]);
+  let w = handFade(p) * (1 - ss(1.43, 1.455, p[1])) * ss(0.07, 0.11, p[1]);
   if (ht) {
     const tm = srcs[grid.mesh[ht.t]], o = ht.t * 3;
     /* pháp tuyến nội suy tại điểm gần nhất */
@@ -159,8 +170,7 @@ smoothField(DISP, 3, A, 4, .5);
 for (let i = 0; i < nv * 3; i++) S.pos[i] += DISP[i];
 const smask = Float32Array.from(WSH, w => w > 0.05 ? 0.7 : 0);
 taubin(S.pos, A, 2, smask);
-/* đầu: lưới da gốc thưa → làm tròn mặt (taubin giữ thể tích), mép cổ chuyển dần */
-taubin(S.pos, A, 6, Float32Array.from({ length: nv }, (_, i) => ss(1.48, 1.52, S.pos[i * 3 + 1])));
+
 
 /* ---------- 3. bụng 6 múi (BodyParts3D không có cơ thẳng bụng) ---------- */
 SN = normals(S.pos, S.idx);
@@ -207,6 +217,17 @@ SN = normals(S.pos, S.idx);
     let mv = 0; for (const j of legB) { mv += W[i * NB + j] * f; W[i * NB + j] *= 1 - f; } W[i * NB] += mv;
   }
 }
+/* đầu cứng theo xương đầu: trên cằm/gáy chỉ xương đầu, chuyển dần ở cổ (nghiêng theo mặt cổ trước thấp, sau cao) */
+{
+  const HB = BONES.indexOf('head');
+  for (let i = 0; i < nv; i++) {
+    const [x, y, z] = v3(S.pos, i), yh = 1.47 + 0.03 * ss(0.02, -0.06, z), f = ss(yh, yh + 0.035, y);
+    if (f <= 0) continue;
+    for (let b = 0; b < NB; b++) W[i * NB + b] *= 1 - f;
+    let s2 = 0; for (let b = 0; b < NB; b++) s2 += W[i * NB + b];
+    W[i * NB + HB] += f * Math.max(s2 / Math.max(1e-6, 1 - f), 1);
+  }
+}
 /* trọng số: làm mượt trên da, giữ 4 xương lớn nhất */
 smoothField(W, NB, A, 3, .5);
 /* dưới nách: tách da theo mặt phẳng dọc giữa mặt bên thân và mặt trong cánh tay (chuyển mượt ±1,5 cm)
@@ -245,13 +266,9 @@ for (let i = 0; i < nv; i++) {
   if (!s) { top.push([0, 1]); s = 1; }
   top.forEach((e, k) => { SI[i * 4 + k] = e[0]; SWf[i * 4 + k] = e[1] / s; });
 }
-/* màu môi: đỉnh da gần lưới môi */
-const LIP = new Float32Array(nv);
-{
-  const lips = deco.filter(m => m.key === 'lip'), lg = new TriGrid(lips, 0.01);
-  for (let i = 0; i < nv; i++) { const p = v3(S.pos, i); if (p[1] < 1.49 || p[1] > 1.57 || p[2] < 0.04) continue; const h = lg.query(p[0], p[1], p[2], () => true, 1); if (h) LIP[i] = 1 - ss(0.002, 0.006, h.d); }
-  smoothField(LIP, 1, A, 2, .5);
-}
+/* màu môi, lông mày (theo mô hình mặt) */
+const FP = facePaint(S.pos, FM), LIP = FP.lip;
+smoothField(LIP, 1, A, 1, .5); smoothField(FP.brow, 1, A, 2, .5);
 /* nhóm cơ trên da: lọc đa số theo lân cận (biên cơ gọn, không lốm đốm) */
 function majority(G, Ad, n, its) {
   for (let it = 0; it < its; it++) {
@@ -284,13 +301,10 @@ for (let i = 0; i < nv; i++) {
   if (f) FIB[i] = (p[0] - f.c[0]) * f.a2[0] + (p[1] - f.c[1]) * f.a2[1] + (p[2] - f.c[2]) * f.a2[2] || 1e-4;
 }
 const EDGE = edgeField(GID, A, nv, S.pos);
-/* tóc vẽ lên da dưới mép tóc (che răng cưa của lưới tóc) */
+/* màu tóc vẽ lên da: dưới khối tóc + lông mày; bóng mềm vùng đầu */
 const HAIRF = new Float32Array(nv);
-{
-  const hm = deco.filter(m => m.key === 'hair' && /hair of head/i.test(m.name)), hg = new TriGrid(hm, 0.01);
-  for (let i = 0; i < nv; i++) { const p = v3(S.pos, i); if (p[1] < 1.5) continue; const h = hg.query(p[0], p[1], p[2], () => true, 1); if (h) HAIRF[i] = 1 - ss(0.003, 0.009, h.d); }
-  smoothField(HAIRF, 1, A, 3, .5);
-}
+for (let i = 0; i < nv; i++) HAIRF[i] = Math.max(FP.brow[i], ss(-0.0015, 0.003, HL(v3(S.pos, i))));
+const AO = cavityAO(S, A, Float32Array.from({ length: nv }, (_, i) => ss(1.44, 1.48, S.pos[i * 3 + 1])));
 log('bụng, eo, trọng số, môi, biên cơ');
 
 /* ---------- 4. quần short: bản sao da vùng hông-đùi, làm mượt, nới ra ---------- */
@@ -429,11 +443,23 @@ function simp(pos, idx, target, flags) {
 const HEADY = 1.47, isHead = t => S.pos[keepTri[t] * 3 + 1] + S.pos[keepTri[t + 1] * 3 + 1] + S.pos[keepTri[t + 2] * 3 + 1] > 3 * HEADY;
 const hT = [], bT = []; for (let t = 0; t < keepTri.length; t += 3) (isHead(t) ? hT : bT).push(keepTri[t], keepTri[t + 1], keepTri[t + 2]);
 const HEAD_TRIS = 15000;
-const skinIdx = Uint32Array.from([...simp(S.pos, Uint32Array.from(hT), HEAD_TRIS, ['LockBorder']), ...simp(S.pos, Uint32Array.from(bT), SKIN_TRIS - HEAD_TRIS, ['LockBorder'])]);
+const skinIdx = Uint32Array.from([...(() => { const [o] = MS.simplify(Uint32Array.from(hT), S.pos, 3, HEAD_TRIS * 3, 0.0015, ['LockBorder']); return o; })(), ...simp(S.pos, Uint32Array.from(bT), SKIN_TRIS - HEAD_TRIS, ['LockBorder'])]);
 /* pháp tuyến lấy từ lưới mịn trước khi giảm chi tiết (mặt và thân không gãy khúc) */
 SN = normals(S.pos, S.idx);
-const AUX = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { AUX[i * 4] = Math.round(Math.min(1, LIP[i]) * 255); AUX[i * 4 + 1] = Math.round(EDGE[i] * 255); AUX[i * 4 + 2] = Math.round(Math.min(1, HAIRF[i]) * 255); }
+const AUX = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { AUX[i * 4] = Math.round(Math.min(1, LIP[i]) * 255); AUX[i * 4 + 1] = Math.round(EDGE[i] * 255); AUX[i * 4 + 2] = Math.round(Math.min(1, HAIRF[i]) * 255); AUX[i * 4 + 3] = Math.round(AO[i] * 255); }
 const SK = compact(S.pos, skinIdx, SN, { si: SI, sw: SWf, gid: GID, fib: FIB, aux: AUX });
+/* đầu dựng từ trường khoảng cách có răng cưa nhỏ ở lưới mịn: pháp tuyến tính lại trên lưới đã giảm + làm mượt */
+{
+  const n = SK.pos.length / 3, NS = normals(SK.pos, SK.idx), AS = adjacency(n, SK.idx);
+  smoothField(NS, 3, AS, 2, .5);
+  for (let i = 0; i < n; i++) {
+    const f = ss(1.455, 1.48, SK.pos[i * 3 + 1]); if (f <= 0) continue;
+    let x = 0, y = 0, z = 0; x = SK.nrm[i * 3] * (1 - f) + NS[i * 3] * f; y = SK.nrm[i * 3 + 1] * (1 - f) + NS[i * 3 + 1] * f; z = SK.nrm[i * 3 + 2] * (1 - f) + NS[i * 3 + 2] * f;
+    const l = Math.hypot(x, y, z) || 1; SK.nrm[i * 3] = x / l; SK.nrm[i * 3 + 1] = y / l; SK.nrm[i * 3 + 2] = z / l;
+  }
+}
+if (process.env.DUMP2) { const sel = m => { const o = []; for (let t = 0; t < m.idx.length; t += 3) if (m.pos[m.idx[t] * 3 + 1] > 1.44) o.push(m.idx[t], m.idx[t + 1], m.idx[t + 2]); return { pos: Array.from(m.pos, v => +v.toFixed(5)), idx: o }; };
+  fs.writeFileSync('/tmp/g/head.json', JSON.stringify({ base: sel({ pos: S.pos, idx: Uint32Array.from(hT) }), head: sel(SK) })); process.exit(0); }
 const shIdx = simp(SH.pos, SH.idx, SHORTS_TRIS, ['LockBorder']);
 const SHAUX = new Uint8Array(SH.pos.length / 3 * 4); for (let i = 0; i < SH.pos.length / 3; i++) SHAUX[i * 4 + 1] = Math.round(SH.edge[i] * 255);
 const SQ = compact(SH.pos, shIdx, SH.nrm, { si: SH.si, sw: SH.sw, gid: SH.gid, fib: SH.fib, aux: SHAUX });
@@ -446,23 +472,8 @@ log('da', SK.idx.length / 3, 'quần', SQ.idx.length / 3);
 const HEAD = BONES.indexOf('head');
 const headW = m => { const n = m.pos.length / 3; m.si = new Uint8Array(n * 4); m.sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { m.si[i * 4] = HEAD; m.sw[i * 4] = 1; } };
 deco.forEach(headW);
-for (const m of deco.filter(m => m.key === 'hair' && /hair of head/i.test(m.name))) {
-  /* mép tóc mượt + ôm sát đầu hơn */
-  const n = m.pos.length / 3, A3 = adjacency(n, m.idx), bd = boundary(n, m.idx);
-  /* làm mượt đường chân tóc: chỉ theo các đỉnh mép kề nhau */
-  for (let it = 0; it < 80; it++) {
-    const G = m.pos.slice();
-    for (let i = 0; i < n; i++) {
-      if (!bd[i]) continue; let sx = 0, sy = 0, sz = 0, c = 0;
-      for (let j = A3.off[i]; j < A3.off[i + 1]; j++) { const k = A3.nb[j]; if (!bd[k]) continue; sx += m.pos[k * 3]; sy += m.pos[k * 3 + 1]; sz += m.pos[k * 3 + 2]; c++; }
-      if (c >= 2) { G[i * 3] = .5 * m.pos[i * 3] + .5 * sx / c; G[i * 3 + 1] = .5 * m.pos[i * 3 + 1] + .5 * sy / c; G[i * 3 + 2] = .5 * m.pos[i * 3 + 2] + .5 * sz / c; }
-    }
-    m.pos.set(G);
-  }
-  taubin(m.pos, A3, 3, null);
-  const N3 = normals(m.pos, m.idx);
-  m.nrm = normals(m.pos, m.idx);
-}
+/* tóc mới: giảm chi tiết */
+const HAIR = (() => { const [o] = MS.simplify(RH.hair.idx, RH.hair.pos, 3, 6000 * 3, 0.01, ['LockBorder']); const c = compact(RH.hair.pos, o); c.nrm = normals(c.pos, c.idx); headW(c); return c; })();
 /* lòng trắng mắt: cầu nhỏ ngay sau mống mắt */
 for (const ir of deco.filter(m => m.key === 'iris')) {
   const n = ir.pos.length / 3, c = [0, 0, 0], nn = [0, 0, 0];
@@ -478,13 +489,18 @@ for (const ir of deco.filter(m => m.key === 'iris')) {
   for (let a = 0; a < NA; a++) for (let b = 0; b < NBb; b++) { const p0 = a * (NBb + 1) + b, p1 = p0 + NBb + 1; idx.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1); }
   const sc = { name: 'sclera', full: 'eyeball (dựng thêm)', key: 'sclera', pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint32Array(idx) };
   headW(sc); deco.push(sc);
+  /* đồng tử: đĩa tối lấp lỗ giữa mống mắt (khối cầu dẹt ngay sau mống mắt) */
+  const pp = [], pn = [], pi = [], pr = 0.0034, po = c.map((v, k) => v - nn[k] * 0.0006);
+  for (let a = 0; a <= 6; a++) for (let b = 0; b <= 10; b++) { const th = Math.PI * a / 6, ph = 2 * Math.PI * b / 10, d = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; pp.push(...d.map((v, k) => po[k] + v * pr * (k === 2 ? 0.4 : 1))); pn.push(...d); }
+  for (let a = 0; a < 6; a++) for (let b = 0; b < 10; b++) { const p0 = a * 11 + b, p1 = p0 + 11; pi.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1); }
+  const pu = { name: 'pupil', full: 'pupil (dựng thêm)', key: 'iris', pos: new Float32Array(pp), nrm: new Float32Array(pn), idx: new Uint32Array(pi) }; headW(pu); deco.push(pu);
 }
 
 /* ---------- 7. ghép lớp + lượng tử ---------- */
 const layers = [
   { name: 'skin', ms: [{ ...SK, gidArr: SK.gid }, ...deco.filter(m => m.key === 'ear').map(m => ({ ...m, g: keys.indexOf('skin') }))] },
   { name: 'shorts', ms: [{ ...SQ, gidArr: SQ.gid, base: SQB }] },
-  { name: 'hair', ms: deco.filter(m => m.key === 'hair').map(m => ({ ...m, g: keys.indexOf('hair') })) },
+  { name: 'hair', ms: [{ ...HAIR, g: keys.indexOf('hair') }] },
   { name: 'sclera', ms: deco.filter(m => m.key === 'sclera').map(m => ({ ...m, g: keys.indexOf('sclera') })) },
   { name: 'iris', ms: deco.filter(m => m.key === 'iris').map(m => ({ ...m, g: keys.indexOf('iris') })) },
 ];
@@ -532,7 +548,7 @@ const meta = {
   source: 'BodyParts3D 4.0 © Database Center for Life Science (DBCLS), CC BY 4.0 — https://dbarchive.biosciencedbc.jp/en/bodyparts3d/ ; da bọc theo lớp cơ, cơ xô, bụng 6 múi, quần short dựng thêm',
   units: 'm', nv: NV, ni: NI, tris: NI / 3, mid, ext, off, fibScale: 0.4, layers: groupsOut,
   groups: keys.map(k => ({ k, name: GROUPS[k][0], role: GROUPS[k][1], mat: GROUPS[k][2] })),
-  bones: BONES, joints: J, parts: ['Skin', ...new Set(deco.map(m => m.full))].sort(),
+  bones: BONES, joints: J, parts: ['Skin', 'hair (dựng thêm)', ...new Set(deco.filter(m => m.key !== 'hair' && m.key !== 'lip' && m.name !== 'pupil').map(m => m.full))].sort(),
 };
 fs.writeFileSync(path.join(OUT, 'body.json'), JSON.stringify(meta));
 const gz = zlib.gzipSync(bin, { level: 9 }).length + zlib.gzipSync(JSON.stringify(meta), { level: 9 }).length;
