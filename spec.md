@@ -104,3 +104,24 @@ Tiêu chí:
 21. Khi Nhập file hỏng thì hiện báo lỗi tiếng Việt, dữ liệu không đổi.
 22. Khi mở bất kỳ bài chính nào thì có hình 3D chạy đúng động tác, tay cầm đúng dụng cụ, chân trên sàn/bệ, không xuyên ghế/máy, check() = 0.
 23. Khi chạm cơ chính của bài thì hiện đúng tên + "cơ chính".
+
+### K. Nhân vật 3D giống người thật — đợt 1 + 2 (người dùng chọn 13/12, chỉ 5 bài Ngực)
+Đợt 1 — động tác, bàn tay, cơ:
+1. Ép cáp (nguc|d) cuối động tác: tay gần duỗi (khuỷu hơi cong), hai tay gặp nhau ngang cằm–ngực trên, cách mặt ~35–45 cm; có tay cầm chữ D ở đầu cáp.
+2. Máy bướm (nguc|a): khuỷu hơi cong cố định suốt động tác, hai tay gặp nhau trước ngực ở khoảng một sải tay (không ép sát bụng).
+3. Đẩy ngực tạ đòn (nguc|b): đo lại độ rộng tay nắm, chuẩn ~1,5 lần bề rộng vai; cẳng tay gần thẳng đứng ở đáy.
+4. Bàn tay nắm thật: ngón gập ôm quanh tay cầm/thanh, ngón cái khoá, tay cầm không xuyên lòng bàn tay (cả 5 bài).
+5. Cơ ngực lớn hình quạt: thớ toả từ xương ức/xương đòn hội tụ về nách–đầu xương cánh tay; có ranh giới bó đòn/bó ức, rãnh giữa ngực, nếp dưới ngực; mép vùng tô mượt (không răng cưa).
+6. Vân/màu vai trước không loang xuống bắp tay.
+Đợt 2 — da, ánh sáng, mặt, tóc, quần:
+7. Bóng đổ mềm trên người (tay đổ bóng lên ngực…) + bóng tối ở khe (nách, rãnh cơ, dưới ngực).
+8. Da có sắc độ (má, môi, khớp ửng hơn), hơi bóng nhẹ như da thật.
+9. Mặt dựng lại, biểu cảm tập trung (không hoảng hốt), cân đối.
+10. Tóc có lớp, mép tóc mềm.
+11. Quần là ống vải liền, có viền gấu, không lỗ hở, không tách khỏi da khi nằm ghế.
+Ràng buộc: vẫn mượt trên điện thoại (tham chiếu: người dùng thấy bản hiện tại mượt); dữ liệu ≤ 2,5 MB gzip; nền sáng/tối đều đẹp.
+
+Tiêu chí:
+24. Khi xem 5 bài Ngực ở đầu và cuối động tác thì tư thế đúng các mục 1–3, bàn tay ôm tay cầm (mục 4).
+25. Khi nhìn cận ngực thì cơ ngực có hình quạt, thớ hội tụ về nách, mép mượt, có rãnh giữa và nếp dưới.
+26. Khi so ảnh trước/sau thì có bóng đổ trên người, da có sắc độ, mặt/tóc/quần sửa đủ mục 9–11.
