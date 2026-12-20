@@ -36,6 +36,8 @@ async function pickFirstAlt(page, sel) {
 test.describe('E. Đổi bài thay thế', () => {
   let errs;
   test.beforeEach(async ({ page }) => {
+    // không kiểm 3D: tắt hình 3D cho nhanh (tab Ngực có 5 hình 3D, WebGL phần mềm trên máy test rất chậm)
+    await page.addInitScript(() => localStorage.setItem('test:fig3d', JSON.stringify({ on: false })));
     errs = [];
     page.on('pageerror', e => errs.push(String(e)));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });

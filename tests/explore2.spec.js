@@ -177,6 +177,8 @@ test('đổi cân nặng và 1RM khi đang ở bài thay: nút set và ô "đề
 
 test('đổi bài ở mọi thẻ có nút (bấm như người dùng): không lỗi JS, không tràn ngang, ô kg × rep đúng số set', async ({ page }) => {
   test.setTimeout(120000);
+  // không kiểm 3D: tắt hình 3D để bấm qua mọi thẻ cho nhanh (WebGL phần mềm trên máy test rất chậm)
+  await page.addInitScript(() => localStorage.setItem('test:fig3d', JSON.stringify({ on: false })));
   await goDay(page, D1);
   const views = await page.evaluate(() => window.MFT.VIEWS.map(V => ({ key: V.key, ex: V.ex.map(e => ({ id: e.id, n: e.sets.length })) })));
   const W = page.viewportSize().width, bad = [];
