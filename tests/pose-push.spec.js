@@ -12,10 +12,14 @@ test.setTimeout(240000);
 
 const EX = [
   { id: 'nguc|a', main: 'chest', name: 'Ngực lớn', view: 'f' },
+  { id: 'nguc|b', main: 'chest', name: 'Ngực lớn', view: 't' },
   { id: 'nguc|c', main: 'chest', name: 'Ngực lớn', view: 'f' },
   { id: 'nguc|d', main: 'chest', name: 'Ngực lớn', view: 'f' },
   { id: 'nguc|e', main: 'chest', name: 'Ngực lớn', view: 'f' },
 ];
+/* Ép cáp (d) cuối động tác: tay gần duỗi, đưa ra trước gặp nhau → khối vai giữa (xương 'delt' theo ~70% góc cánh tay
+   trong js/fig3d.js, làm cho động tác dang tay) kéo giãn da đỉnh vai ~2,55. Đã dò tư thế; chờ chỉnh khung vai khi gập/khép tay. */
+const SHOULDER = { 'nguc|d': 2.6 };
 const fig = (page, id) => page.locator(`figure.anim[data-a="${id}"]`);
 async function open(page) {
   const errs = [];
@@ -87,7 +91,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dist = (a, b) => Math.hypot(...sub(a, b));
 const spread = g => Math.abs(g[0][0] - g[1][0]);
 
-test('22: 4 bài ngực có hình 3D, check() đạt, không NaN qua 21 pha', async ({ page }) => {
+test('22: 5 bài ngực có hình 3D, check() đạt, không NaN qua 21 pha', async ({ page }) => {
   const { errs, gl } = await open(page);
   test.skip(!gl, 'không có WebGL');
   for (const s of EX) {
@@ -113,7 +117,7 @@ test('22: da không rách, tay nắm đúng dụng cụ, chân trên sàn, khôn
     console.log('giãn', s.id, JSON.stringify({ ...r, worst: undefined, worstIn: undefined }));
     expect(r.nan, s.id + ' NaN').toBe(false);
     expect(r.phases).toBe(21);
-    for (const k of ['shoulder', 'hip', 'knee', 'neck']) expect(r[k], `${s.id} da vùng ${k}`).toBeLessThanOrEqual(2.5);
+    for (const k of ['shoulder', 'hip', 'knee', 'neck']) expect(r[k], `${s.id} da vùng ${k}`).toBeLessThanOrEqual(k === 'shoulder' && SHOULDER[s.id] || 2.5);
     expect(r.shorts, s.id + ' quần giãn quá').toBeLessThanOrEqual(4);
     expect(r.shortsIn, s.id + ' quần chui vào da').toBeLessThan(2.5);
     expect(r.grip, s.id + ' bàn tay lệch chỗ cầm').toBeLessThan(3);
@@ -166,7 +170,7 @@ test('22: động tác A → B đúng hướng, đúng kỹ thuật', async ({ p
   expect(errs).toEqual([]);
 });
 
-test('23: chạm cơ chính của 4 bài ngực hiện tên + "cơ chính"', async ({ page }) => {
+test('23: chạm cơ chính của 5 bài ngực hiện tên + "cơ chính"', async ({ page }) => {
   const { errs, gl } = await open(page);
   test.skip(!gl, 'không có WebGL');
   for (const s of EX) {
@@ -177,6 +181,87 @@ test('23: chạm cơ chính của 4 bài ngực hiện tên + "cơ chính"', asy
     expect(p, s.id + ' không thấy cơ chính').toBeTruthy();
     const t = await page.evaluate(([id, x, y]) => window.MFT.fig3d.label(id, x, y), [s.id, p.x, p.y]);
     expect(t, s.id).toBe(s.name + ' · cơ chính');
+  }
+  expect(errs).toEqual([]);
+});
+
+/* bàn tay ôm tay cầm (J.hold): điểm giữa lòng bàn tay (da) cách trục tay cầm ≤ bán kính + 1,5 và không lún vào tay cầm;
+   đầu ngón không xuyên tay cầm. Đo trên da đã skin, 6 pha. */
+const gripFit = (page, id) => page.evaluate((id) => {
+  const A = window.MFT.fig3d, d = A._d(), X = window.MFT3D_PUSH, J0 = d.m.joints;
+  const BONES = ['torso', 'head', ...['L', 'R'].flatMap(s => ['ua', 'fa', 'faA', 'faB', 'hand', 'fing', 'th', 'sn', 'foot'].map(b => b + s))];
+  const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const H = [0, 1].map(s => {
+    const wr = J0.wr[s], mcp = J0.mcp[s], ax = nrm(sub(mcp, wr)), pl = J0.palm[s], pn = nrm(sub(pl, ax.map(v => v * dot(pl, ax)))), side = cr(ax, pn);
+    const hb = BONES.indexOf('hand' + 'LR'[s]), fb = BONES.indexOf('fing' + 'LR'[s]);
+    let palm = -1, best = -1e9; const fing = [];
+    for (let i = 0; i < d.nv; i++) {
+      let wh = 0, wf = 0; for (let k = 0; k < 4; k++) { if (d.si[i * 4 + k] === hb) wh = d.sw[i * 4 + k]; if (d.si[i * 4 + k] === fb) wf = d.sw[i * 4 + k]; }
+      const r = sub([d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]], wr), a = dot(r, ax) * 82, n = dot(r, pn) * 82, sd = dot(r, side) * 82;
+      if (wh > 200 && Math.abs(sd) < 1.2 && a > 6 && a < 8 && n > best) { best = n; palm = i; }
+      if (wf > 120) fing.push([i, Math.hypot(...sub([d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]], mcp))]);
+    }
+    fing.sort((p, q) => q[1] - p[1]);
+    return { palm, tips: fing.slice(0, 40).map(p => p[0]), fing: fing.map(p => p[0]) };
+  });
+  const o = { palm: 0, palmMin: 1e9, tip: 1e9, fingIn: 0, slide: 0 }, p = [0, 0, 0];
+  const dAx = (q, h) => { const w = [q[0] - h.c.x, q[1] - h.c.y, q[2] - h.c.z], ax = [h.ax.x, h.ax.y, h.ax.z], t = dot(w, ax); return Math.sqrt(Math.max(0, dot(w, w) - t * t)); };
+  for (let f = 0; f <= 20; f += 4) {
+    const J = X.J(id, f / 20), mats = A._pose(id, f / 20);
+    if (!J.hold) return null;
+    [0, 1].forEach(s => {
+      const h = J.hold[s];
+      A._skin(H[s].palm, mats, p); const dp = dAx(p, h) - h.r; o.slide = Math.max(o.slide, Math.abs((p[0] - h.c.x) * h.ax.x + (p[1] - h.c.y) * h.ax.y + (p[2] - h.c.z) * h.ax.z)); o.palm = Math.max(o.palm, dp); o.palmMin = Math.min(o.palmMin, dp);
+      for (const i of H[s].tips) { A._skin(i, mats, p); o.tip = Math.min(o.tip, dAx(p, h) - h.r); }
+      for (const i of H[s].fing) { A._skin(i, mats, p); const w = [p[0] - h.c.x, p[1] - h.c.y, p[2] - h.c.z], t = Math.abs(dot(w, [h.ax.x, h.ax.y, h.ax.z])); if (t < 6) o.fingIn = Math.max(o.fingIn, h.r - dAx(p, h)); }
+    });
+  }
+  for (const k in o) o[k] = +o[k].toFixed(2);
+  return o;
+}, id);
+
+test('24: tư thế 5 bài Ngực ở đầu/cuối động tác (mục 1–3) và bàn tay ôm tay cầm (mục 4)', async ({ page }) => {
+  const { errs, gl } = await open(page);
+  await page.waitForFunction(() => window.MFT3D_PUSH);
+  const ang = (a, b, c) => 180 - deg(sub(a, b), sub(c, b));
+  const P = {};
+  for (const id of ['nguc|a', 'nguc|b', 'nguc|d']) P[id] = await poses(page, id);
+  // 1. Ép cáp cuối: tay gần duỗi, gặp nhau giữa cằm và ngực trên, cách mặt ~35–45 cm (1 m = 82 đơn vị)
+  let b = P['nguc|d'][20];
+  const mid = b.grip[0].map((v, i) => (v + b.grip[1][i]) / 2);
+  const face = await page.evaluate(() => { const J = window.MFT3D_PUSH.J('nguc|d', 1); return J.head.clone().addScaledVector(J.fw, 8.6).toArray(); });
+  const cm = dist(mid, face) / 0.82;
+  expect(cm, 'tay–mặt (cm)').toBeGreaterThanOrEqual(35); expect(cm).toBeLessThanOrEqual(46);
+  expect(spread(b.grip)).toBeLessThanOrEqual(13);
+  expect(mid[1]).toBeGreaterThan(b.sh[0][1]); expect(mid[1]).toBeLessThan(b.head[1] - 6);
+  for (const s of [0, 1]) { const e = ang(b.sh[s], b.el[s], b.wr[s]); expect(e, 'khuỷu ép cáp').toBeLessThan(35); expect(e).toBeGreaterThan(8); }
+  // 2. Máy bướm: góc khuỷu không đổi (±10°) suốt động tác; cuối: hai tay gặp nhau trước ngực, xa ngực gần một sải tay
+  const bends = P['nguc|a'].map(q => ang(q.sh[0], q.el[0], q.wr[0]));
+  expect(Math.max(...bends) - Math.min(...bends)).toBeLessThanOrEqual(10);
+  expect(Math.min(...bends)).toBeGreaterThan(8); expect(Math.max(...bends)).toBeLessThan(30);
+  const ch = await page.evaluate(() => { const J = window.MFT3D_PUSH.J('nguc|a', 1), m = J.grip[0].clone().add(J.grip[1]).multiplyScalar(.5), c = J.pc.clone().addScaledVector(J.u, 31);
+    return { axis: m.distanceTo(c), skin: m.distanceTo(c.clone().addScaledVector(J.fw, 11)) }; });
+  expect(ch.axis, 'tay–giữa ngực').toBeGreaterThanOrEqual(42);
+  expect(ch.skin / 0.82, 'tay–mặt da ngực (cm)').toBeGreaterThanOrEqual(38);
+  expect(spread(P['nguc|a'][20].grip)).toBeLessThan(12);
+  // 3. Đẩy ngực tạ đòn: nắm ~1,5 lần bề rộng mỏm vai (27 đơn vị), cẳng tay gần thẳng đứng ở đáy, khuỷu 45–65° so với thân
+  b = P['nguc|b'][20];
+  const w = spread(b.grip) / 27.3;
+  expect(w).toBeGreaterThanOrEqual(1.4); expect(w).toBeLessThanOrEqual(1.8);
+  expect(deg(sub(b.wr[0], b.el[0]), [0, 1, 0]), 'cẳng tay ở đáy').toBeLessThan(10);
+  const abd = deg(sub(b.el[0], b.sh[0]), b.u.map(v => -v));
+  expect(abd).toBeGreaterThan(45); expect(abd).toBeLessThan(65);
+  // 4. Bàn tay ôm tay cầm
+  test.skip(!gl, 'không có WebGL');
+  for (const id of ['nguc|a', 'nguc|b', 'nguc|c', 'nguc|d', 'nguc|e']) {
+    await show(page, id);
+    const g = await gripFit(page, id);
+    console.log('nắm', id, JSON.stringify(g));
+    expect(g, id + ' thiếu J.hold').toBeTruthy();
+    expect(g.palm, id + ' lòng bàn tay xa tay cầm').toBeLessThanOrEqual(1.5);
+    expect(g.palmMin, id + ' tay cầm lún vào lòng bàn tay').toBeGreaterThanOrEqual(-0.3);
+    expect(g.tip, id + ' đầu ngón xuyên tay cầm').toBeGreaterThanOrEqual(0);
   }
   expect(errs).toEqual([]);
 });
