@@ -125,3 +125,14 @@ Tiêu chí:
 24. Khi xem 5 bài Ngực ở đầu và cuối động tác thì tư thế đúng các mục 1–3, bàn tay ôm tay cầm (mục 4).
 25. Khi nhìn cận ngực thì cơ ngực có hình quạt, thớ hội tụ về nách, mép mượt, có rãnh giữa và nếp dưới.
 26. Khi so ảnh trước/sau thì có bóng đổ trên người, da có sắc độ, mặt/tóc/quần sửa đủ mục 9–11.
+
+## Đợt sửa sau review 23/12 (người dùng chọn: B, C, E và toàn bộ 3D; KHÔNG chọn A đồng hồ nghỉ theo giờ thật, D ô set, F set tiếp theo)
+
+### L. Giao diện
+- B: "Buổi mới" khi đã có set ghi hôm nay thì hỏi lại ngay tại chỗ (Xoá / Giữ lại), chưa có gì thì không hỏi.
+- C: thanh tab thấy đủ 7 tab cùng lúc ở 360px, mỗi tab ≥ 44px. Mở app không kèm #tab: vào tab theo lịch (T2 Ngực, T3 Lưng, T4 Vai, T5 Chân, T6 Ngực, T7 Tay trước, CN tab dùng gần nhất); mở lại trong cùng ngày thì về tab đang xem.
+- E: thẻ bài ngắn hơn, ô set gần hình hơn; nút hình gom một hàng; "Đổi bài" cùng hàng tiêu đề; không mất nội dung.
+
+### M. Cơ thể cân đối + 3D
+- M1 cân đối (cao 174 cm, mục tiêu chu vi cm): bắp tay giữa 35–37, cẳng tay lớn nhất 29–31, đùi lớn nhất 57–60, giữa đùi 51–54, bắp chân 37–39, cổ 38–40, ngực 102–106, eo 76–80, hông 95–99, rộng vai (bề ngang delta) 49–51. Dáng tự nhiên, không phồng như bong bóng.
+- M2: móc đùi cáp chỉ tô chân đang móc. M3: vai trước thấy đỏ từ phía trước ở đẩy vai; nách không nếp sẫm. M4: nút "Trước" ở mọi bài phải thấy người và cơ chính (đổi sang chéo nếu máy che). M5: vai|b, chan|a dùng J.hold. M6: ghế dốc hai tạ ngang bằng. M7: 3D cho Tay sau a, b, c.
