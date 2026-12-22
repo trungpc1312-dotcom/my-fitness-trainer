@@ -326,7 +326,7 @@ function build(cfg) {
     const sc = dl.shadow.camera, r = 1.08 * R;
     if (sc.right !== r) { sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = .7 * R; sc.far = 3.6 * R; sc.updateProjectionMatrix(); }
   };
-  dl.shadow.mapSize.set(512, 512); dl.shadow.bias = -.0006; dl.shadow.normalBias = .5; dl.shadow.intensity = .62; dl.shadow.radius = 2.5;
+  dl.shadow.mapSize.set(512, 512); dl.shadow.bias = -.0006; dl.shadow.normalBias = 1; dl.shadow.intensity = .62; dl.shadow.radius = 2.5;
 
   function setPalette() {
     mat('body').color.copy(PAL.body); mat('dark').color.copy(PAL.dark);
@@ -470,10 +470,10 @@ function parseAnat(m, buf) {
   const gid1 = new Uint8Array(buf, m.off.gid, nv), gid = Uint8Array.from(gid1, x => x ? x - 1 : 255);
   const fib = new Int16Array(buf, m.off.fib, nv), aux = new Uint8Array(buf, m.off.aux, nv * 4); /* [môi, khoảng cách tới biên vùng cơ, tóc vẽ trên da, bóng khe] */
   geo.setAttribute('fib', new THREE.BufferAttribute(fib, 1, true));
-  /* aux2: [ranh bó đòn/bó ức có dấu (128 = trên ranh, 255 = không có), ửng hồng, lòng bàn tay/chân, đường may quần]; gid2: nhóm bên kia biên gần nhất */
-  const aux2 = m.off.aux2 != null ? new Uint8Array(buf, m.off.aux2, nv * 4) : new Uint8Array(nv * 4).fill(255);
-  const gid2 = m.off.gid2 != null ? Uint8Array.from(new Uint8Array(buf, m.off.gid2, nv), x => x ? x - 1 : 255) : new Uint8Array(nv).fill(255);
-  geo.setAttribute('ln', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(aux2, 4), 1, 0, true));
+  /* aux2: [quần: khoảng cách tới mép | tóc: cung từ xoáy, ửng hồng, lòng bàn tay/chân, da: thuộc cánh tay]; lab4/phi4: 4 nhãn cơ mạnh nhất + hàm chỉ thị trơn */
+  const aux2 = new Uint8Array(buf, m.off.aux2, nv * 4);
+  const lab4 = new Uint8Array(buf, m.off.lab4, nv * 4), phi4 = new Uint8Array(buf, m.off.phi4, nv * 4);
+  { const ib = new THREE.InterleavedBuffer(aux2, 4); geo.setAttribute('ln', new THREE.InterleavedBufferAttribute(ib, 1, 0, true)); geo.setAttribute('arm', new THREE.InterleavedBufferAttribute(ib, 1, 3, true)); }
   const layers = {}; (m.layers || []).forEach((L, j) => { layers[L.name] = L; geo.addGroup(L.start, L.count, j); });
   const base = new Uint16Array(buf, m.off.base, layers.shorts ? layers.shorts.nv : 0);
   if (m.bones.join() !== ANAT_BONES.join()) throw new Error('bones');
@@ -535,7 +535,7 @@ function parseAnat(m, buf) {
   const lim = layers.hair ? layers.hair.start : idx.length;
   const adj = new Array(nv);
   for (let t = 0; t < lim; t += 3) for (let k = 0; k < 3; k++) { const a = idx[t + k], b = idx[t + (k + 1) % 3]; (adj[a] || (adj[a] = [])).push(b); (adj[b] || (adj[b] = [])).push(a); }
-  return { m, geo, pos, si, sw, gid, gid1, gid2, aux, aux2, base, layers, adj, idx, R, edges, footV: Uint32Array.from(new Set(footV)), torsoV: Uint32Array.from(new Set(torsoV)), groups, present, nv };
+  return { m, geo, pos, si, sw, gid, gid1, lab4, phi4, aux, aux2, base, layers, adj, idx, R, edges, footV: Uint32Array.from(new Set(footV)), torsoV: Uint32Array.from(new Set(torsoV)), groups, present, nv };
 }
 
 /* ma trận xương từ tư thế J của engine (đơn vị engine) */
@@ -730,7 +730,7 @@ const gk = g => g < 255 ? AN.d.groups[g].k : '';
 const ID_MAT = () => new THREE.MeshBasicMaterial({ vertexColors: true });
 function attachAnat(g) {
   const d = AN.d, src = d.geo, geo = new THREE.BufferGeometry();
-  for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'fib', 'ln']) geo.setAttribute(k, src.getAttribute(k));
+  for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'fib', 'ln', 'arm']) geo.setAttribute(k, src.getAttribute(k));
   geo.setIndex(src.index); src.groups.forEach(q => geo.addGroup(q.start, q.count, q.materialIndex));
   const col = new THREE.BufferAttribute(new Uint8Array(d.nv * 3), 3, true), idc = new THREE.BufferAttribute(new Uint8Array(d.nv * 3), 3, true);
   const str = new THREE.BufferAttribute(new Uint8Array(d.nv * 4), 4, true); /* [cơ chính, cơ phụ, gần biên cơ, bóng khe] */
@@ -753,12 +753,16 @@ function attachAnat(g) {
   g.setColors = () => {
     /* màu nền (da/quần, tóc vẽ, môi, ửng hồng, lòng bàn tay) theo đỉnh; khối cơ đỏ vẽ trong shader theo đường đồng mức 0,5 của
        dốc khoảng cách tới biên vùng (tính lúc dựng trên lưới mịn, biên đã làm trơn) → viền cơ trơn, không răng cưa, không loang */
-    const arr = col.array, c = new THREE.Color(), P = PAL.g, mw = str.array, dS = d.m.distScale || 1e-4, RW = .0245;
+    const arr = col.array, c = new THREE.Color(), P = PAL.g, mw = str.array, dS = d.m.distScale || 1e-4;
     const role = q => q < 255 ? roles[d.groups[q].role] || 0 : 0;
+    /* giá trị mặt nạ của vai trò v = 0,5 + (tổng chỉ thị các nhóm có vai trò − nhóm mạnh nhất không có vai trò)/2: trơn, biên ở 0,5.
+       Trên da, ngực lớn và vai trước vẽ bằng đường viền giải tích trong shader (uPec) nên không tính ở đây */
+    const an = q => q < d.groups.length && (d.groups[q].k === 'chest' || d.groups[q].k === 'fdelt');
+    const mask = (i, v, sho) => { let a = 0, b = 0; for (let k = 0; k < 4; k++) { const L = d.lab4[i * 4 + k]; if (!L) break; const f = d.phi4[i * 4 + k] / 255; if (role(L - 1) === v && (sho || !an(L - 1))) a += f; else b = Math.max(b, f); } return a ? Math.max(0, Math.min(1, .5 + (a - b) / 2)) : 0; };
+    mats.forEach(m => m.userData.u.uPec.value.set(roles.chest || 0, roles.fdelt || 0));
     for (let i = 0; i < end; i++) {
-      const shorts = sh && i >= sh.v0, q = d.gid[i], gr = q < 255 ? d.groups[q] : null, r = role(q), ro = role(d.gid2[i]);
-      const dd = d.aux[i * 4 + 1] * dS, t = Math.min(1, dd / RW), e = 1 - sstep(0, .022, dd);
-      const ramp = (a, b) => a === b ? (a ? 1 : 0) : a ? .5 + .5 * t : .5 - .5 * t;
+      const shorts = sh && i >= sh.v0, q = d.gid[i], gr = q < 255 ? d.groups[q] : null, r = role(q);
+      const dd = d.aux[i * 4 + 1] * dS, e = 1 - sstep(0, .022, dd);
       if (shorts) c.copy(P.shorts);
       else {
         /* mặt hướng thẳng nhận ít ánh sáng trời hơn ngực → nâng nhẹ để cùng tông với thân */
@@ -768,7 +772,7 @@ function attachAnat(g) {
         c.lerp(P.hair, d.aux[i * 4 + 2] / 255);
       }
       arr[i * 3] = Math.round(Math.min(1, c.r) * 255); arr[i * 3 + 1] = Math.round(Math.min(1, c.g) * 255); arr[i * 3 + 2] = Math.round(Math.min(1, c.b) * 255);
-      mw[i * 4] = Math.round(ramp(r === 1, ro === 1) * 255); mw[i * 4 + 1] = Math.round(ramp(r === 2, ro === 2) * 255); mw[i * 4 + 2] = Math.round(e * 255); mw[i * 4 + 3] = d.aux[i * 4 + 3];
+      mw[i * 4] = Math.round(mask(i, 1, shorts) * 255); mw[i * 4 + 1] = Math.round(mask(i, 2, shorts) * 255); mw[i * 4 + 2] = Math.round(e * 255); mw[i * 4 + 3] = d.aux[i * 4 + 3];
     }
     col.needsUpdate = true; str.needsUpdate = true;
     d.m.layers.forEach((L, j) => { const m = mats[j]; if (m.userData.u) { m.userData.u.uRed.value.copy(P.red); m.userData.u.uSec.value.copy(P.sec); } if (P[L.name] && !m.vertexColors) m.color.copy(P[L.name]); });
@@ -784,13 +788,22 @@ function attachAnat(g) {
    Mục K: bóng khe nướng sẵn (mw.w) giảm ánh sáng trời + một phần đèn chính; da có ánh sáng "quấn" lệch đỏ ở rìa tối
    (giả tán xạ dưới da) và vùng nửa bóng ấm; bóng đổ tắt bằng uShadow khi hình không chạy chính. */
 const CH = THREE.ShaderChunk;
+/* trường khoảng cách (cm) tới viền cơ ngực lớn (R) và vai trước (G) trên mặt phẳng trán, nửa trái: x 0–24 cm, y 1,18–1,45 m */
+let pecT = null;
+function pecTex() {
+  if (pecT) return pecT;
+  const O = AN.d.m.outline, w = 160, h = 180, px = new Uint8Array(w * h * 4);
+  const sd = (P, x, y) => { let d = 1e9, s = 1; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ex = P[j][0] - P[i][0], ey = P[j][1] - P[i][1], wx = x - P[i][0], wy = y - P[i][1], t = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey))), a = wx - ex * t, b = wy - ey * t; d = Math.min(d, a * a + b * b); const p = y >= P[i][1], q = y < P[j][1], c = ex * wy > ey * wx; if ((p && q && c) || (!p && !q && !c)) s = -s; } return s * Math.sqrt(d); };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) / w * .24, y = 1.18 + (j + .5) / h * .27, o = (j * w + i) * 4; [O.chest, O.fdelt].forEach((q, k) => { px[o + k] = Math.round(Math.max(0, Math.min(1, .5 + sd(q.poly, x, y) / .05)) * 255); }); px[o + 3] = 255; }
+  pecT = new THREE.DataTexture(px, w, h); pecT.magFilter = pecT.minFilter = THREE.LinearFilter; pecT.needsUpdate = true; return pecT;
+}
 function skinMat(name) {
   const vc = name === 'skin' || name === 'shorts', skin = name === 'skin';
   const m = new THREE.MeshStandardMaterial({ vertexColors: vc, roughness: skin ? .5 : name === 'shorts' ? .88 : name === 'hair' ? .52 : .3, metalness: 0, side: name === 'shorts' || skin ? THREE.DoubleSide : THREE.FrontSide });
   const rim = skin ? .08 : name === 'shorts' ? .04 : 0;
   /* trên quần: cơ chính hiện đỏ đậm (72%), cơ phụ nhẹ */
   const mix = name === 'shorts' ? [.72, .3] : [1, 1];
-  const u = { uFreq: { value: 0.4 / 0.0085 }, uRed: { value: new THREE.Color(0xd8392b) }, uSec: { value: new THREE.Color(0xec8a76) }, uShadow: { value: 1 } };
+  const u = { uFreq: { value: 0.4 / 0.0085 }, uRed: { value: new THREE.Color(0xd8392b) }, uSec: { value: new THREE.Color(0xec8a76) }, uShadow: { value: 1 }, uPec: { value: new THREE.Vector2() }, uPecT: { value: skin ? pecTex() : null } };
   m.userData.u = u;
   /* đèn chính: da quấn sáng theo kênh (đỏ quấn rộng hơn) → rìa tối ấm; vải/tóc quấn nhẹ */
   const wrap = skin ? 'vec3(.42, .2, .14)' : name === 'shorts' ? 'vec3(.12)' : 'vec3(.06)';
@@ -806,51 +819,62 @@ function skinMat(name) {
 		directLight.color *= vec3( shd ) + ${skin ? 'shd * ( 1. - shd ) * vec3( .42, .08, 0. )' : 'vec3( 0. )'}; }`);
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fib;\nattribute vec4 mw;\nattribute float ln;\nvarying float vFib;\nvarying vec4 vMw;\nvarying float vLn;\nvarying vec3 vRest;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFib = fib; vRest = position; vLn = ln; vMw = ' + (vc ? 'mw' : 'vec4(0.)') + ';');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFib;\nvarying vec4 vMw;\nvarying float vLn;\nvarying vec3 vRest;\nuniform float uFreq;\nuniform vec3 uRed;\nuniform vec3 uSec;\nuniform float uShadow;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fib;\nattribute vec4 mw;\nattribute float ln;\nattribute float arm;\nvarying float vArm;\nvarying float vFib;\nvarying vec4 vMw;\nvarying float vLn;\nvarying vec3 vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFib = fib; vRest = position; vLn = ln; vArm = arm; vMw = ' + (vc ? 'mw' : 'vec4(0.)') + ';');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFib;\nvarying vec4 vMw;\nvarying float vLn;\nvarying vec3 vRest;\nuniform float uFreq;\nuniform vec3 uRed;\nuniform vec3 uSec;\nuniform float uShadow;\nvarying float vArm;\nuniform vec2 uPec;\nuniform sampler2D uPecT;')
       .replace('#include <lights_physical_pars_fragment>', lpars)
       .replace('#include <lights_fragment_begin>', lbegin)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
         float aw = fwidth(vMw.x) + fwidth(vMw.y) + .02;
         float m1 = smoothstep(.5 - aw, .5 + aw, vMw.x), m2 = smoothstep(.5 - aw, .5 + aw, vMw.y) * (1. - m1);
-        float e = vMw.z * vMw.z;
+        float e = vMw.z * vMw.z, fco = vFib * uFreq;
+        ${skin ? `/* ngực lớn, vai trước: viền giải tích theo từng điểm ảnh ở tư thế nghỉ; thớ = tia quanh điểm hội tụ (nách / đầu bám xương cánh tay) */
+        float cut = 0.;
+        if (vRest.y > 1.18 && vRest.y < 1.45 && uPec.x + uPec.y > 0.) {
+          float ax = abs(vRest.x); vec2 T = (texture2D(uPecT, vec2(ax / .24, (vRest.y - 1.18) / .27)).rg - .5) * .05;
+          float sc = max(max(T.x, -.02 - vRest.z), (vArm - .5) * .02), sf = max(T.y, -.012 - vRest.z), wx = fwidth(ax) + fwidth(vRest.y);
+          float pc = 1. - smoothstep(-.6 * wx - .0004, .6 * wx + .0004, sc), pf = (1. - smoothstep(-.6 * wx - .0004, .6 * wx + .0004, sf)) * (1. - pc);
+          float r1 = pc * step(.5, uPec.x) * step(uPec.x, 1.5) + pf * step(.5, uPec.y) * step(uPec.y, 1.5), r2 = pc * step(1.5, uPec.x) + pf * step(1.5, uPec.y);
+          if (r1 + r2 > .01) {
+            float s0 = pc > pf ? sc : sf, ei = 1. - smoothstep(0., .013, -s0); e = ei * ei;
+            m1 = max(m1 * (1. - pc - pf), r1); m2 = max(m2 * (1. - pc - pf), r2);
+            if (pc > pf) {
+              vec2 q = vec2(.194 - ax, vRest.y - 1.322); float th = atan(q.y, q.x), r = length(q);
+              /* bó đòn hội tụ thấp hơn bó ức một chút → thớ hai bó lệch hướng, có rãnh ranh giới */
+              float up = step(.29, th); if (up > .5) th = atan(vRest.y - 1.312, .194 - ax) + .03;
+              fco = th / .088 + .12 * sin(r * 60.);
+              float dl = abs(atan(q.y, q.x) - .29) * r; cut = (1. - smoothstep(.0007, .0017 + .6 * wx, dl)) * smoothstep(.015, .05, r);
+            } else fco = atan(ax - .206, vRest.y - 1.235) / .1;
+          }
+        }` : ''}
         vec3 red = uRed * (1. - .3 * e), sec = uSec * (1. - .24 * e);
         diffuseColor.rgb = mix(diffuseColor.rgb, sec, m2 * ${mix[1].toFixed(2)});
         diffuseColor.rgb = mix(diffuseColor.rgb, red, m1 * ${mix[0].toFixed(2)});
         float st = m1 + .7 * m2;
         if (st > .01) {
-          float f = vFib * uFreq, w = fwidth(f), s = abs(fract(f) - .5), fade = 1. - smoothstep(.3, .6, w);
+          float f = fco, w = fwidth(f), s = abs(fract(f) - .5), fade = 1. - smoothstep(.3, .6, w);
           float line = smoothstep(.36 - w, .36 + w, s) * fade;
           float wave = .5 + .5 * sin(f * 6.2832);
           diffuseColor.rgb *= 1. - st * (.4 * line - .10 * wave * fade);
         }
-        ${name === 'hair' ? `/* tóc (K10): sợi + lọn theo hướng chải (fib = ngang dòng chải), lớp kiểu ngói theo độ dài cung từ xoáy (ln) */
+        ${skin ? 'diffuseColor.rgb *= 1. - .36 * cut * st;' : ''}
+        ${name === 'hair' ? `/* tóc (K10): sợi theo hướng chải (fib = ngang sợi), chân lọn tối – ngọn sáng (ln) → thấy lớp */
         {
-          float f1 = vFib * 266.7, f2 = vFib * 61.5, w1 = fwidth(f1), w2 = fwidth(f2);
+          float f1 = vFib * 400., f2 = vFib * 110., w1 = fwidth(f1), w2 = fwidth(f2);
           float str = (.5 + .5 * sin(f1 * 6.2832)) * (1. - smoothstep(.25, .5, w1)), clump = (.5 + .5 * sin(f2 * 6.2832 + 1.7)) * (1. - smoothstep(.25, .5, w2));
-          float tv = vLn * 9.29 + .45 * sin(f2 * 3.1416 + 2.1) + .2 * sin(f1 * .7), tw = fwidth(tv), tf = fract(tv), tfade = (1. - smoothstep(.3, .6, tw)) * smoothstep(.1, .2, vLn);
-          float under = (1. - smoothstep(0., .35, tf)) * tfade, lift = smoothstep(.6, .95, tf) * tfade;
-          diffuseColor.rgb *= (.76 + .18 * str + .16 * clump) * (1. - .22 * under + .1 * lift);
+          diffuseColor.rgb *= (.72 + .3 * str + .2 * clump) * mix(.45, 1.45, vLn);
         }` : ''}
         ${name === 'shorts' ? `/* quần (K11): đường may cách mép 1,4 cm (gấu gập, cạp), phần gập hai lớp sáng nhẹ */
         if (vLn < .99) { float sd = vLn * 255. * .0002, w = fwidth(sd); float st = 1. - smoothstep(.0003, .0007 + w, abs(sd - .014));
           diffuseColor.rgb *= (1. - .28 * st) * (1. + .05 * (1. - smoothstep(.0125, .0135, sd))); }` : ''}
-        ${skin ? `/* cơ ngực: ranh bó đòn / bó ức + rãnh giữa ngực (đường mảnh khử răng cưa) */
-        if (m1 > .01) {
-          float ln = 0.;
-          if (vLn < .99) { float sd = (vLn * 255. - 128.) * .0002, lw = fwidth(sd); ln = 1. - smoothstep(.0005, .0011 + lw, abs(sd)); }
-          float x = vRest.x, xw = fwidth(x), mid = (1. - smoothstep(.0006, .0013 + xw, abs(x))) * smoothstep(1.255, 1.285, vRest.y) * (1. - smoothstep(1.385, 1.41, vRest.y));
-          diffuseColor.rgb *= 1. - .34 * max(ln, mid) * m1;
-        }` : ''}
       }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float ao = vMw.w; reflectedLight.indirectDiffuse *= 1. - .78 * ao; reflectedLight.directDiffuse *= 1. - .42 * ao; reflectedLight.directSpecular *= 1. - .6 * ao; }`)
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (skin ? '#ifdef DOUBLE_SIDED\nnormal *= faceDirection; nonPerturbedNormal *= faceDirection;\n#endif' : ''))
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (vc || name === 'hair' ? '{ /* nếp gấp da/vải lật mặt: pháp tuyến luôn hướng về người nhìn (không mảng xám) */ normal *= faceDirection; vec3 vv = normalize(vViewPosition); float nv = dot(normal, vv); if (nv < 0.) normal = normalize(normal - 2. * nv * vv); nonPerturbedNormal = normal; }' : ''))
       .replace('#include <opaque_fragment>', `outgoingLight += vec3(${rim.toFixed(3)}) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'mft2-' + name;
+  m.customProgramCacheKey = () => 'mft3-' + name;
   return m;
 }
 /* vẽ một lượt "mã nhóm" (mỗi nhóm cơ một màu) ra render target, có che khuất bởi dụng cụ */
@@ -1176,9 +1200,10 @@ function init() {
     const acc = { main: [0, 0, 0, 0], sec: [0, 0, 0, 0], skin: [0, 0, 0, 0] }; let fib = 0, fn = 0;
     for (let i = sk.v0; i < sk.v0 + sk.nv; i++) {
       const g = d.gid[i]; if (g === 255) continue; const r = roles[d.groups[g].role], e = (mw[i * 4 + 2] / 255) ** 2;
+      const an = d.groups[g].k === 'chest' || d.groups[g].k === 'fdelt';
       let k, c;
-      if (r === 1 && mw[i * 4] > 127) { k = 'main'; c = [red.r, red.g, red.b].map(v => v * (1 - .3 * e)); fn++; if (fibA.getX(i) !== 0) fib++; }
-      else if (r === 2 && mw[i * 4 + 1] > 127) { k = 'sec'; c = [sec.r, sec.g, sec.b].map(v => v * (1 - .24 * e)); }
+      if (r === 1 && (an || mw[i * 4] > 127)) { k = 'main'; c = [red.r, red.g, red.b].map(v => v * (1 - .3 * e)); fn++; if (an || fibA.getX(i) !== 0) fib++; }
+      else if (r === 2 && (an || mw[i * 4 + 1] > 127)) { k = 'sec'; c = [sec.r, sec.g, sec.b].map(v => v * (1 - .24 * e)); }
       else if (!r && d.groups[g].mat === 's') { k = 'skin'; c = [col[i * 3] / 255, col[i * 3 + 1] / 255, col[i * 3 + 2] / 255]; }
       else continue;
       for (let q = 0; q < 3; q++) acc[k][q] += c[q]; acc[k][3]++;

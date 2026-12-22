@@ -135,7 +135,8 @@ export function hairline(M) {
   const hc = [0, M.ey + 0.02, M.ez - 0.085];
   return p => { /* > 0: trong vùng tóc */
     const az = Math.atan2(p[0], p[2] - hc[2]), a = Math.abs(az);
-    const T = [[0, M.ey + 0.072], [0.45, M.ey + 0.069], [0.8, M.ey + 0.052], [1.15, M.ey + 0.036], [1.45, M.ey + 0.026], [1.75, M.ey + 0.012], [2.2, M.ey - 0.03], [2.7, M.ey - 0.05], [Math.PI, M.ey - 0.058]];
+    /* chân tóc: trán giữa hơi thấp, hõm thái dương, tóc mai trước tai, vòng trên tai, xuống gáy */
+    const T = [[0, .068], [.35, .071], [.62, .073], [.82, .05], [.95, .02], [1.04, -.012], [1.17, -.014], [1.26, .026], [1.55, .03], [1.75, .004], [2.0, -.034], [2.7, -.052], [Math.PI, -.056]].map(([a, y]) => [a, M.ey + y]);
     let yl = T[T.length - 1][1];
     for (let k = 1; k < T.length; k++) if (a <= T[k][0]) { const s = (a - T[k - 1][0]) / (T[k][0] - T[k - 1][0]); yl = T[k - 1][1] + (T[k][1] - T[k - 1][1]) * (s * s * (3 - 2 * s)); break; }
     return p[1] - yl;
@@ -155,7 +156,7 @@ export function hairFlow(M) {
 }
 
 /* ---------- lưới mặt trung gian: "surface nets" trên lưới đều ---------- */
-function surfaceNets(V, nx, ny, nz, o, h) {
+export function surfaceNets(V, nx, ny, nz, o, h) {
   const id = (i, j, k) => (k * ny + j) * nx + i;
   const cell = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), pos = [];
   const cid = (i, j, k) => (k * (ny - 1) + j) * (nx - 1) + i;
@@ -181,7 +182,7 @@ function surfaceNets(V, nx, ny, nz, o, h) {
 }
 
 /* khoảng cách có dấu tới lưới (dải hẹp) trên lưới đều; ngoài dải: dấu theo loang từ biên miền */
-function meshSDF(mesh, nx, ny, nz, o, h, band, plugs = []) {
+export function meshSDF(mesh, nx, ny, nz, o, h, band, plugs = [], seedTop = true) {
   const G = new TriGrid([mesh], 0.01), V = new Float32Array(nx * ny * nz).fill(NaN);
   const id = (i, j, k) => (k * ny + j) * nx + i;
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -209,7 +210,7 @@ function meshSDF(mesh, nx, ny, nz, o, h, band, plugs = []) {
   const st = [];
   const push = n => { if (Number.isNaN(V[n])) { V[n] = band; st.push(n); } };
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { push(id(0, j, k)); push(id(nx - 1, j, k)); }
-  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) push(id(i, ny - 1, k));
+  if (seedTop) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) push(id(i, ny - 1, k));
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { push(id(i, j, 0)); push(id(i, j, nz - 1)); }
   while (st.length) {
     const n = st.pop(), i = n % nx, j = Math.floor(n / nx) % ny, k = Math.floor(n / nx / ny);
@@ -247,7 +248,7 @@ const orientOut = (m, c) => { /* hướng tam giác ra ngoài (so với tâm c) 
   if (s < 0) for (let t = 0; t < m.idx.length; t += 3) { const x = m.idx[t + 1]; m.idx[t + 1] = m.idx[t + 2]; m.idx[t + 2] = x; }
   return m;
 };
-const keepBig = m => { /* bỏ mảnh vụn rời */
+export const keepBig = m => { /* bỏ mảnh vụn rời */
   const n = m.pos.length / 3, par = Int32Array.from({ length: n }, (_, i) => i), f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
   for (let t = 0; t < m.idx.length; t += 3) { par[f(m.idx[t])] = f(m.idx[t + 1]); par[f(m.idx[t + 1])] = f(m.idx[t + 2]); }
   const cnt = new Map(); for (let t = 0; t < m.idx.length; t += 3) { const r = f(m.idx[t]); cnt.set(r, (cnt.get(r) || 0) + 1); }
@@ -258,7 +259,7 @@ const keepBig = m => { /* bỏ mảnh vụn rời */
 
 /* dựng lại đầu: SDF (đầu gốc làm trơn ∪ khối điêu khắc − lõm − khe mắt) → lưới → nối với da cổ tại y = yc */
 export function rebuildHead(S, eyes, opt = {}) {
-  const log = opt.log || (() => {}), h = opt.h || 0.0016, yc = opt.yc || 1.455, band = 0.02;
+  const log = opt.log || (() => {}), h = opt.h || 0.0016, yc = opt.yc || 1.476, band = 0.02;
   const M = faceModel(eyes, opt.mouth);
   /* đầu gốc: phần da trên cổ, mặt được làm trơn mạnh (xoá nét mặt thô) */
   const keep = []; for (let t = 0; t < S.idx.length; t += 3) if (S.pos[S.idx[t] * 3 + 1] > yc - 0.04 || S.pos[S.idx[t + 1] * 3 + 1] > yc - 0.04) keep.push(S.idx[t], S.idx[t + 1], S.idx[t + 2]);
@@ -320,9 +321,10 @@ export function rebuildHead(S, eyes, opt = {}) {
        từ xoáy đỉnh (mỗi lớp dày dần rồi bậc xuống ở mép lớp) */
     const d = hl(p);
     if (d > -0.004) {
-      const top = ss(M.ey + 0.035, M.ey + 0.1, p[1]), front = ss(M.ez - 0.07, M.ez - 0.01, p[2]);
-      let th = 0.003 + 0.0058 * top + 0.0032 * top * front;
-      th *= ss(-0.001, 0.03, d); th = Math.max(th, 0.0005);
+      /* hai bên cắt sát (1,5–4 mm), đỉnh dày hơn; mép mỏng dần sát da */
+      const up = ss(M.ey + 0.01, M.ey + 0.07, p[1]), top = ss(M.ey + 0.05, M.ey + 0.1, p[1]), front = ss(M.ez - 0.1, M.ez - 0.02, p[2]);
+      let th = 0.0014 + 0.0026 * up + 0.0045 * top + 0.003 * top * front;
+      th *= ss(-0.001, 0.012, d); th = Math.max(th, 0.0004);
       VH[nI] = V0[nI] >= band - 1e-6 ? band : V0[nI] - th;
     } else VH[nI] = band;
   }
@@ -372,6 +374,47 @@ export function rebuildHead(S, eyes, opt = {}) {
   return { S: { pos: P, idx: Uint32Array.from([...I, ...Z]) }, hair, M };
 }
 const remapPos = pos => { const m = new Map(), r = new Uint32Array(pos.length / 3); for (let i = 0; i < r.length; i++) { const k = Math.round(pos[i * 3] * 1e6) + ',' + Math.round(pos[i * 3 + 1] * 1e6) + ',' + Math.round(pos[i * 3 + 2] * 1e6); if (!m.has(k)) m.set(k, i); r[i] = m.get(k); } return r; };
+
+/* lọn tóc: dải thon cong bám mặt tóc nền, vuốt chéo sang bên + ra sau ở đỉnh, xuôi xuống ở quanh đỉnh; xếp chồng thành lớp */
+export function hairLocks(hair, M, hl) {
+  const G = new TriGrid([{ pos: hair.pos, idx: hair.idx, nrm: normals(hair.pos, hair.idx) }], 0.01), nH = normals(hair.pos, hair.idx);
+  let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const near = p => { const q = G.query(p[0], p[1], p[2], () => true, 6); if (!q) return null; const n = [0, 0, 0]; for (let e = 0; e < 3; e++) { const v = G.vid[q.t * 3 + e]; for (let c = 0; c < 3; c++) n[c] += nH[v * 3 + c] * q.b[e]; } const l = len(...n) || 1; return { p: q.p, n: n.map(v => v / l) }; };
+  const cen = [0, M.ey + 0.02, M.ez - 0.085], pos = [], idx = [], fib = [], ln = [], seeds = [];
+  /* rải đều trên phần đỉnh (lưới lệch ngẫu nhiên theo góc) */
+  for (let k = 0; k < 6000 && seeds.length < 330; k++) {
+    const u = rnd() * 2 * Math.PI, c = .12 + .88 * rnd(), s = Math.sqrt(1 - c * c), q = near([cen[0] + .1 * s * Math.cos(u), cen[1] + .1 * c, cen[2] + .115 * s * Math.sin(u)]);
+    if (!q || q.p[1] < M.ey + 0.05 || hl(q.p) < 0.004) continue;
+    if (seeds.some(o => len(o.p[0] - q.p[0], o.p[1] - q.p[1], o.p[2] - q.p[2]) < 0.0068)) continue;
+    seeds.push(q);
+  }
+  /* hàng lọn sát chân tóc trán (che mép tóc nền) */
+  for (const [off, m, sh] of [[0.0008, 27, 0], [0.0055, 25, .5], [0.0105, 23, .2]]) for (let k = 0; k < m; k++) {
+    const a = ((k + sh) / (m - 1) - .5) * 1.75; let lo = M.ey + .03, hi = M.ey + .12, q = null;
+    for (let it = 0; it < 14; it++) { const y = (lo + hi) / 2; q = near([cen[0] + .1 * Math.sin(a), y, cen[2] + .115 * Math.cos(a)]); if (!q) break; if (hl(q.p) < off) lo = y; else hi = y; }
+    if (q && hl(q.p) > off - .003) seeds.push({ ...q, edge: 1 });
+  }
+  for (const s0 of seeds) {
+    const topw = s0.edge ? 1 - .5 * ss(.05, .075, Math.abs(s0.p[0])) : ss(M.ey + 0.055, M.ey + 0.095, s0.p[1]), fr = ss(M.ez - 0.05, M.ez + 0.005, s0.p[2]) * topw, out = [s0.p[0], 0, s0.p[2] - cen[2]], lo = len(...out) || 1;
+    const jit = (rnd() - .5) * .7, L = (0.017 + 0.017 * topw + 0.008 * fr) * (.8 + .4 * rnd()), w0 = 0.0036 + 0.0022 * rnd(), lift = 0.0012 + (0.0022 + 0.0045 * fr) * topw * (.5 + rnd());
+    /* đỉnh: vuốt sang phải người + ra sau; quanh đỉnh: toả xuống */
+    let d = [(-.75 + jit) * topw + (1 - topw) * out[0] / lo * .3, -(1 - topw), (-.55 - .4 * jit) * topw + (1 - topw) * (out[2] / lo * .3 - .45)];
+    let p = s0.p, n = s0.n; const N = 6, base = pos.length / 3, tone = rnd();
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; let T = d.map((v, c) => v - dn * n[c]); const lt = len(...T) || 1; T = T.map(v => v / lt);
+      const B = [n[1] * T[2] - n[2] * T[1], n[2] * T[0] - n[0] * T[2], n[0] * T[1] - n[1] * T[0]], w = w0 * Math.sin(Math.PI * Math.min(1, (s0.edge ? .3 : .18) + (s0.edge ? .7 : .82) * t)) ** .8 + (k === N ? 0 : 0.0003);
+      const h0 = s0.edge ? 0.0004 : -0.0012, h = h0 + (lift - h0) * Math.sin(Math.PI * Math.min(1, t * 1.15) * .62), c0 = p.map((v, c) => v + n[c] * h);
+      for (const [a, e] of [[-1, -0.0012], [0, 0.0007], [1, -0.0012]]) { pos.push(...c0.map((v, c) => v + B[c] * w * a + n[c] * e * (k === N ? 0 : 1))); fib.push(a * w + tone * .1); ln.push(.35 + .5 * t + .15 * tone); }
+      const q = near(p.map((v, c) => v + T[c] * L / N)); if (!q) break; p = q.p; n = q.n;
+      if (k < N) for (let a = 0; a < 2; a++) { const i = base + k * 3 + a; idx.push(i, i + 1, i + 3, i + 1, i + 4, i + 3); }
+    }
+  }
+  const m = { pos: Float32Array.from(pos), idx: Uint32Array.from(idx), fib, ln }; m.nrm = normals(m.pos, m.idx);
+  /* chiều tam giác hướng ra ngoài */
+  let sgn = 0; for (let i = 0; i < m.pos.length; i += 3) sgn += m.nrm[i] * (m.pos[i] - cen[0]) + m.nrm[i + 1] * (m.pos[i + 1] - cen[1]) + m.nrm[i + 2] * (m.pos[i + 2] - cen[2]);
+  if (sgn < 0) { for (let t = 0; t < m.idx.length; t += 3) { const x = m.idx[t + 1]; m.idx[t + 1] = m.idx[t + 2]; m.idx[t + 2] = x; } m.nrm = normals(m.pos, m.idx); }
+  return m;
+}
 
 /* màu mặt theo vị trí: môi (khoảng cách tới lưới môi gốc + khe miệng sẫm), lông mày (mảnh, thon dần, mép mềm),
    viền mi trên (đường mi sẫm làm rõ mắt). lipG: TriGrid của lưới môi BodyParts3D (có thể null) */
