@@ -18,7 +18,7 @@ const ASSETS = [
   'js/swap.js',
   'js/en.js',
   'js/backup.js',
-  'js/pose3d/eq.js', 'js/pose3d/push.js', 'js/pose3d/pull.js', 'js/fig3d.js',
+  'js/pose3d/eq.js', 'js/pose3d/push.js', 'js/pose3d/pull.js', 'js/pose3d/legs.js', 'js/fig3d.js',
   'vendor/three/three.module.min.js',
   // mô hình giải phẫu cho hình 3D (BodyParts3D, CC BY 4.0) — tuỳ chọn, lỗi thì hình 3D dùng người khối
   'vendor/anat/body.json',

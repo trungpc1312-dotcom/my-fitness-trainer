@@ -90,7 +90,7 @@ test.describe('Tiêu chí 1: Thêm vào màn hình chính → icon "Fitness", m�
 test.describe('Tiêu chí 2: tắt mạng rồi mở app → 7 tab và hình chuyển động vẫn chạy', () => {
   test.use({ serviceWorkers: 'allow' });
   test('mở / lần đầu, chờ SW, tắt mạng, tải lại: đủ 7 tab, hình 2D chạy, 3D chạy nếu có WebGL', async ({ page, context }) => {
-    test.setTimeout(60000);
+    test.setTimeout(120000);
     const errs = watchErrors(page);
     try {
       await page.goto('/');
@@ -112,6 +112,13 @@ test.describe('Tiêu chí 2: tắt mạng rồi mở app → 7 tab và hình chu
         await page.locator(`.tabin button[data-go="${t}"]`).click();
         await expect(page.locator(`#v-${t}`)).toBeVisible();
         const fig = page.locator(`#v-${t} figure.anim[data-a]:not(.is3d)`).first();
+        if (!(await fig.count())) { // tab chỉ có hình 3D (vd Bụng): kiểm hình 3D chạy
+          const f3 = page.locator(`#v-${t} figure.anim.is3d`).first(), id = await f3.getAttribute('data-a');
+          await f3.scrollIntoViewIfNeeded(); await expect(f3.locator('canvas')).toBeVisible();
+          const n = await page.evaluate(i => window.MFT.fig3d.frames(i), id);
+          await expect.poll(() => page.evaluate(i => window.MFT.fig3d.frames(i), id), { timeout: 15000 }).toBeGreaterThan(n);
+          continue;
+        }
         await fig.scrollIntoViewIfNeeded();
         await expect(fig.locator('.sv svg')).toBeVisible();
         await expectAnimating(fig);
