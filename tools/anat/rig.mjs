@@ -6,7 +6,12 @@ export const LIMB = ['ua', 'fa', 'faA', 'faB', 'hand', 'fing', 'th', 'sn', 'foot
 /* xương phụ "nửa góc" ở vai, hông, gối, khuỷu: xoay bằng nửa góc giữa hai đoạn kề nhau,
    giữ khối cơ quanh khớp không bị bóp dẹt khi gập/dang lớn */
 export const HELP = ['shH', 'hipH', 'knH', 'elH'];
-export const BONES = ['torso', 'head', ...LIMB.map(b => b + 'L'), ...LIMB.map(b => b + 'R'), ...HELP.flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR'];
+/* đốt ngón (K2): mỗi ngón 3 xương gốc/giữa/ngọn (khớp bàn–ngón → khớp giữa → khớp ngọn → đầu ngón);
+   ngón cái 3 xương: pol1 = xương bàn 1 (gốc ở mô cái, khớp cổ–bàn), pol2 = đốt gần, pol3 = đốt xa.
+   Thêm vào CUỐI danh sách để chỉ số xương cũ không đổi. */
+export const FING = ['idx', 'mid', 'rng', 'lit', 'pol'];
+export const FBONES = FING.flatMap(f => [1, 2, 3].flatMap(k => [f + k + 'L', f + k + 'R']));
+export const BONES = ['torso', 'head', ...LIMB.map(b => b + 'L'), ...LIMB.map(b => b + 'R'), ...HELP.flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR', ...FBONES];
 const B = (name, s) => BONES.indexOf(name + (s === 0 ? 'L' : 'R'));
 
 const r4 = v => v.map(x => +x.toFixed(4));
@@ -58,6 +63,27 @@ export function restJoints(P) {
     const l = Math.hypot(...pn); pn = pn.map(v => v / l);
     return { sx, sh, el, wr, mcp, tip: ft, hip, kn, an, toe, heel, acr, troch, tub, scj, palm: pn, sole: yr(ca)[0] };
   };
+  /* khớp các đốt ngón: hai đầu mỗi xương đốt theo trục dài (đầu gần = phía cổ tay) */
+  const ends = (pos, wr) => {
+    const c = cen(pos, () => true); let a = [0, 0, 0];
+    for (let i = 0; i < pos.length; i += 3) { const d = [pos[i] - c[0], pos[i + 1] - c[1], pos[i + 2] - c[2]]; if (d[0] * a[0] + d[1] * a[1] + d[2] * a[2] < 0) { a[0] -= d[0]; a[1] -= d[1]; a[2] -= d[2]; } else { a[0] += d[0]; a[1] += d[1]; a[2] += d[2]; } }
+    const la = Math.hypot(...a) || 1; a = a.map(v => v / la);
+    let lo = 1e9, hi = -1e9; const tt = []; for (let i = 0; i < pos.length; i += 3) { const t = (pos[i] - c[0]) * a[0] + (pos[i + 1] - c[1]) * a[1] + (pos[i + 2] - c[2]) * a[2]; tt.push(t); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    const r = hi - lo, e0 = [0, 0, 0], e1 = [0, 0, 0]; let n0 = 0, n1 = 0;
+    for (let i = 0; i < tt.length; i++) { if (tt[i] < lo + 0.1 * r) { for (let k = 0; k < 3; k++) e0[k] += pos[i * 3 + k]; n0++; } if (tt[i] > hi - 0.1 * r) { for (let k = 0; k < 3; k++) e1[k] += pos[i * 3 + k]; n1++; } }
+    const A = e0.map(v => v / n0), Bq = e1.map(v => v / n1), dA = Math.hypot(A[0] - wr[0], A[1] - wr[1], A[2] - wr[2]), dB = Math.hypot(Bq[0] - wr[0], Bq[1] - wr[1], Bq[2] - wr[2]);
+    return dA < dB ? [A, Bq] : [Bq, A];
+  };
+  const fingers = (name, wr) => {
+    const nm = name.toLowerCase(), o = {};
+    for (const [f, fn] of [['idx', 'index finger'], ['mid', 'middle finger'], ['rng', 'ring finger'], ['lit', 'little finger']]) {
+      const a = ends(P('Proximal phalanx of ' + nm + ' ' + fn).pos, wr), b = ends(P('Middle phalanx of ' + nm + ' ' + fn).pos, wr), c = ends(P('Distal phalanx of ' + nm + ' ' + fn).pos, wr);
+      o[f] = [a[0], avg(a[1], b[0]), avg(b[1], c[0]), c[1]];
+    }
+    const m1 = ends(P(name + ' first metacarpal bone').pos, wr), pp = ends(P('Proximal phalanx of ' + nm + ' thumb').pos, wr), dp = ends(P('Distal phalanx of ' + nm + ' thumb').pos, wr);
+    o.pol = [m1[0], avg(m1[1], pp[0]), avg(pp[1], dp[0]), dp[1]];
+    return o;
+  };
   const L = side('Left'), R = side('Right');
   /* đối xứng hoá: trung bình hai bên (lật X) */
   const sym = k => { const a = L[k], b = R[k]; const m = [(a[0] - b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; return [r4(m), r4([-m[0], m[1], m[2]])]; };
@@ -65,6 +91,11 @@ export function restJoints(P) {
   for (const k of ['sh', 'el', 'wr', 'mcp', 'tip', 'hip', 'kn', 'an', 'toe', 'heel', 'acr', 'troch', 'tub', 'scj', 'palm']) J[k] = sym(k);
   if (L.sx < 0) for (const k in J) J[k].reverse(); /* bảo đảm [0] là +X */
   J.sole = +((L.sole + R.sole) / 2).toFixed(4);
+  { /* khớp đốt ngón, đối xứng hoá; J.fj[ngón] = [[4 khớp bên trái], [4 khớp bên phải]] */
+    const fl = fingers('Left', L.wr), fr = fingers('Right', R.wr), swap = L.sx < 0;
+    J.fj = {};
+    for (const f of FING) J.fj[f] = [0, 1].map(s => fl[f].map((a, k) => { const b = fr[f][k], m = [(a[0] - b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; return r4(((s === 0) !== swap) ? m : [-m[0], m[1], m[2]]); }));
+  }
   J.pc = r4(avg(J.hip[0], J.hip[1]));
   const c7 = P('Seventh cervical vertebra').bounds, ax = P('Axis').bounds;
   const fr = P('Frontal bone').bounds, oc = P('Occipital bone').bounds;
@@ -144,6 +175,17 @@ export function skinWeights(m, J, cb) {
         else for (let q = 1; q < 4; q++) if (t <= KN[q]) { const a = (t - KN[q - 1]) / (KN[q] - KN[q - 1]); put(B(BN[q - 1], s), wf * (1 - a)); put(B(BN[q], s), wf * a); break; }
         put(B('hand', s), inv(hd.d));
         if (!thumb) put(B('fing', s), inv(fg.d));
+        /* đốt ngón: phần thuộc một ngón (xương đốt/xương bàn 1) chia trọng số giữa các đốt theo khoảng cách tới từng đốt (mượt ở khớp) */
+        const fm = m.name.match(/(index|middle|ring|little) finger|thumb|first metacarpal/i);
+        if (fm && J.fj) {
+          const f = /thumb|first metacarpal/i.test(fm[0]) ? 'pol' : { index: 'idx', middle: 'mid', ring: 'rng', little: 'lit' }[fm[1].toLowerCase()], ch = J.fj[f][s];
+          const src = f === 'pol' ? B('hand', s) : B('fing', s), tot = w.get(src) || 0;
+          if (tot > 0) {
+            const ws = [0, 1, 2].map(k => 1 / (segD(p, ch[k], ch[k + 1]).d ** 2 + 0.003 ** 2) ** 2), sw = ws[0] + ws[1] + ws[2];
+            w.set(src, f === 'pol' ? tot * 0.15 : 0);
+            ws.forEach((x, k) => put(BONES.indexOf(f + (k + 1) + (s === 0 ? 'L' : 'R')), tot * (f === 'pol' ? 0.85 : 1) * x / sw));
+          }
+        }
       }
     } else if (k === 'leg' || k === 'cross') {
       /* hông: phần chân so với chậu theo toạ độ dọc trục đùi (chuyển mượt trên ~16 cm),

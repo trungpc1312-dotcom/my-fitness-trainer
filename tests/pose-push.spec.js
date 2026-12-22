@@ -17,9 +17,8 @@ const EX = [
   { id: 'nguc|d', main: 'chest', name: 'Ngực lớn', view: 'f' },
   { id: 'nguc|e', main: 'chest', name: 'Ngực lớn', view: 'f' },
 ];
-/* Ép cáp (d) cuối động tác: tay gần duỗi, đưa ra trước gặp nhau → khối vai giữa (xương 'delt' theo ~70% góc cánh tay
-   trong js/fig3d.js, làm cho động tác dang tay) kéo giãn da đỉnh vai ~2,55. Đã dò tư thế; chờ chỉnh khung vai khi gập/khép tay. */
-const SHOULDER = { 'nguc|d': 2.6 };
+/* ngưỡng giãn da vai riêng từng bài (nếu cần); mặc định 2,5 */
+const SHOULDER = {};
 const fig = (page, id) => page.locator(`figure.anim[data-a="${id}"]`);
 async function open(page) {
   const errs = [];
@@ -262,6 +261,23 @@ test('24: tư thế 5 bài Ngực ở đầu/cuối động tác (mục 1–3) v
     expect(g.palm, id + ' lòng bàn tay xa tay cầm').toBeLessThanOrEqual(1.5);
     expect(g.palmMin, id + ' tay cầm lún vào lòng bàn tay').toBeGreaterThanOrEqual(-0.3);
     expect(g.tip, id + ' đầu ngón xuyên tay cầm').toBeGreaterThanOrEqual(0);
+  }
+  expect(errs).toEqual([]);
+});
+
+test('24: 5 bài Ngực — ngón tay gập từng đốt quanh tay cầm, ngón cái không đi cứng theo bàn tay', async ({ page }) => {
+  const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto('/?test');
+  await page.waitForFunction(() => window.MFT && window.MFT.fig3d && window.MFT.fig3d.ready);
+  test.skip(!(await page.evaluate(() => window.MFT.fig3d.supported)), 'không có WebGL');
+  await page.waitForFunction(() => window.MFT.fig3d.gripAngles && window.MFT.fig3d.gripAngles('nguc|b', 0), null, { timeout: 60000 });
+  for (const id of ['a', 'b', 'c', 'd', 'e']) for (const k of [0, 1]) {
+    const g = await page.evaluate(([i, k]) => window.MFT.fig3d.gripAngles('nguc|' + i, k), [id, k]);
+    for (const h of g) {
+      expect(h.fold, `${id}${k} ngón gập quanh tay cầm (độ)`).toBeGreaterThan(90);
+      expect(h.pen, `${id}${k} đốt ngón lún vào tay cầm`).toBeLessThan(0.4);
+      expect(h.thumb, `${id}${k} đầu ngón cái cách mặt tay cầm`).toBeLessThan(2);
+    }
   }
   expect(errs).toEqual([]);
 });
