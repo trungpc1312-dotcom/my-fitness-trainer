@@ -39,3 +39,4 @@ Test xanh ở 360px và 390px, đối chiếu đủ tiêu chí "Khi… thì…" 
 - Cảm ứng không bắn `click` sau khi vuốt: cờ chặn click phải tự xoá ở lần `pointerdown` kế tiếp.
 - Bộ test đầy đủ ~20 phút với 1 worker: chạy nền phải đặt timeout dài (hoặc `--workers=3`). Test `explore.spec.js:315` (thanh đồng hồ) chập chờn khi chạy song song nặng; chạy riêng thì xanh.
 - Mô hình giải phẫu dựng lại bằng `node tools/anat/build.mjs <thư mục BodyParts3D>`; dữ liệu thô không commit.
+- Trình duyệt chỉ giữ một số khung WebGL (Chrome 16): mọi hình 3D dùng chung kho khung trong `js/fig3d.js` (`setup/release`), không tạo renderer riêng cho từng hình.

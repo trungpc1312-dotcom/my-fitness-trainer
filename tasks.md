@@ -23,11 +23,8 @@
 - [ ] J3 (feat/j3-legs): Tay trước a,b,c + Chân b,c,d,e,f + Bụng a,b,c,d,e → js/pose3d/legs.js, tests/pose-legs.spec.js.
 - [ ] G3 (feat/g3-face): dựng lại khuôn mặt.
 
-## Thứ tự tiếp theo (người dùng đồng ý 22/12)
-1. [ ] K2 (feat/k2-look): cơ ngực hình quạt, tóc, mép cổ, gấu quần, khớp ngón tay → ghép integrate, lên link.
-2. [ ] Ghép 24 bài Vai/Lưng/Tay trước/Chân/Bụng (nhánh feat/all3d, đã ghép J2+J3 và test tư thế xanh) sau K2. Trước khi lên link sửa:
-   - vai|a: cuối động tác tay chưa duỗi hẳn qua đầu; lung/chan/bung dùng J.hold để bàn tay nắm thật.
-   - bung|b: đang gập ở hông, nội dung bài yêu cầu cuộn cột sống; chan|b: tạ mới xuống ngang gối; chan|c: hành trình bàn đạp ngắn.
-   - taytruoc|b, taytruoc|c, chan|b, chan|e: đầu sát/chạm mép khung hình.
-3. [ ] Tay sau a, b, c: sửa da vai trong fig3d.js trước.
-4. [ ] Máy tập giống thật hơn. 5. [ ] Giai đoạn 4.
+## Thứ tự tiếp theo (cập nhật 23/12)
+1. [x] K2: cơ ngực, tóc, cổ, quần, khớp ngón tay (SW v16).
+2. [x] 24 bài 3D Vai/Lưng/Tay trước/Chân/Bụng + kho khung WebGL dùng chung (SW v17).
+3. [ ] Da vai khi tay quá đầu (fig3d.js: khung vai) — vai|a vai trước không thấy đỏ từ phía trước, nách có nếp sẫm; làm trước Tay sau.
+4. [ ] Tay sau a, b, c. 5. [ ] vai|b, chan|a dùng J.hold như các bài khác. 6. [ ] Máy tập giống thật hơn. 7. [ ] Giai đoạn 4.
