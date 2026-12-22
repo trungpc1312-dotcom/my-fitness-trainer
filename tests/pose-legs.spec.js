@@ -32,7 +32,8 @@ const EX = [
 const LIM = {
   'bung|a': { shoulder: 2.75, shortsIn: 5.3 }, // bọ chết: hai tay thẳng lên trần (gập vai 80°) + một chân duỗi, một chân 90°
   'bung|c': { shoulder: 3.2 },                 // treo xà: tay qua đầu
-  'bung|d': { shoulder: 2.85 },                // gập xoay cáp: tay gần thẳng với lên cao chéo vai
+  'bung|b': { shoulder: 2.55 },                // gập bụng cáp: khuỷu gập 130° đưa trước mặt, tay cạnh đầu
+  'bung|d': { shoulder: 2.85, grip: 4.1 },     // gập xoay cáp: tay chéo vai; hai tay chụm trên một cán nên trượt dọc cán ~3 đv
 };
 const fig = (page, id) => page.locator(`figure.anim[data-a="${id}"]`);
 async function open(page) {
@@ -95,7 +96,7 @@ async function dirs(page, id) {
     const lean = J => Math.atan2(J.u.z, J.u.y) * 180 / Math.PI;
     const o = {};
     for (const [n, J] of [['a', a], ['b', b], ['h', h]]) {
-      o[n] = { pc: v(J.pc), wr: J.wr.map(v), el: J.el.map(v), an: J.an.map(v), kn: J.kn.map(v), hp: J.hp.map(v), sh: J.sh.map(v), lean: +lean(J).toFixed(1),
+      o[n] = { pc: v(J.pc), wr: J.wr.map(v), el: J.el.map(v), an: J.an.map(v), kn: J.kn.map(v), hp: J.hp.map(v), sh: J.sh.map(v), lean: +lean(J).toFixed(1), chest: Math.atan2(J.ch.u.z, J.ch.u.y) * 180 / Math.PI, chin: (J.chin || 0) * 180 / Math.PI,
         knee: [0, 1].map(i => +(180 - ang(J.hp[i], J.kn[i], J.an[i])).toFixed(1)),
         elbow: [0, 1].map(i => +(180 - ang(J.sh[i], J.el[i], J.wr[i])).toFixed(1)),
         hip: [0, 1].map(i => +(180 - ang(J.kn[i], J.hp[i], J.sh[i])).toFixed(1)),
@@ -123,7 +124,7 @@ for (const tab of ['taytruoc', 'chan', 'bung']) {
       for (const k of ['shoulder', 'hip', 'knee', 'neck']) expect(r[k], `${s.id} da vùng ${k}`).toBeLessThanOrEqual(lim[k] || 2.5);
       expect(r.shorts, s.id + ' quần giãn quá').toBeLessThanOrEqual(4);
       expect(r.shortsIn, s.id + ' quần chui vào da').toBeLessThan(lim.shortsIn || 2.5);
-      if (r.grip) expect(r.grip, s.id + ' tay lệch chỗ cầm').toBeLessThan(3.5);
+      if (r.grip) expect(r.grip, s.id + ' tay lệch chỗ cầm').toBeLessThan(lim.grip || 3.5);
       const g = await geom(page, s.id);
       console.log('hình', s.id, JSON.stringify(g));
       expect(g.nan, s.id + ' NaN').toBe(false);
@@ -156,11 +157,14 @@ test('22: hướng A → B đúng động tác từng bài', async ({ page }) =>
   // RDL: hông lùi, thân gập, gối giữ góc chùng nhẹ gần như cố định, tạ xuống quá gối
   { const { a, b } = D['chan|b'];
     expect(b.pc[2]).toBeLessThan(a.pc[2] - 12); expect(b.lean).toBeGreaterThan(65); expect(a.lean).toBeLessThan(10);
-    for (const i of [0, 1]) { expect(Math.abs(b.knee[i] - a.knee[i])).toBeLessThan(15); expect(b.knee[i]).toBeLessThan(40); expect(b.grip[i][1]).toBeLessThan(b.kn[i][1]); } } // tạ xuống dưới gối
+    for (const i of [0, 1]) { expect(Math.abs(b.knee[i] - a.knee[i])).toBeLessThan(15); expect(b.knee[i]).toBeLessThan(40); expect(b.knee[i]).toBeGreaterThan(8);
+      const m = (b.kn[i][1] + b.an[i][1]) / 2; expect(Math.abs(b.grip[i][1] - m), 'tạ tới giữa cẳng chân').toBeLessThan(5); } }
   // đạp đùi: A gối gập sâu, B gần thẳng (không khoá); bàn đạp chạy theo ray 45°
   { const { a, b } = D['chan|c'];
     for (const i of [0, 1]) { expect(a.knee[i]).toBeGreaterThan(80); expect(b.knee[i]).toBeLessThan(25); expect(b.knee[i]).toBeGreaterThan(5); }
-    expect(b.lp.sig).toBeGreaterThan(a.lp.sig + 12); }
+    expect(b.lp.sig, 'hành trình bàn đạp ≥ 20 đv (~24 cm)').toBeGreaterThan(a.lp.sig + 20);
+    for (const i of [0, 1]) { expect(a.knee[i]).toBeGreaterThan(88); expect(a.knee[i]).toBeLessThan(105); }
+    expect(dist(a.pc, b.pc), 'hông rời đệm').toBeLessThan(.01); }
   // móc đùi: chân trái móc gót lên, đùi giữ yên; chân phải đứng trên sàn
   { const { a, b } = D['chan|d'];
     expect(b.an[0][1]).toBeGreaterThan(a.an[0][1] + 25); expect(dist(a.kn[0], b.kn[0])).toBeLessThan(3); expect(b.knee[0]).toBeGreaterThan(85);
@@ -181,7 +185,10 @@ test('22: hướng A → B đúng động tác từng bài', async ({ page }) =>
     expect(dist(a.wr[0], b.wr[0])).toBeLessThan(1); expect(dist(a.an[1], b.an[1])).toBeLessThan(1); expect(a.knee[0]).toBeGreaterThan(75); }
   // gập bụng cáp quỳ: hông đứng yên trên gối, thân cuộn xuống
   { const { a, b } = D['bung|b'];
-    expect(dist(a.pc, b.pc)).toBeLessThan(.5); expect(b.lean).toBeGreaterThan(a.lean + 35);
+    expect(dist(a.pc, b.pc), 'hông trôi').toBeLessThan(.5);
+    expect(b.lean - a.lean, 'xương chậu gần như yên (không gập ở hông)').toBeLessThan(20);
+    expect(b.chest - a.chest, 'lồng ngực cuộn về xương chậu').toBeGreaterThan(65);
+    expect((b.chest - b.lean) - (a.chest - a.lean), 'cột sống gập').toBeGreaterThan(50); expect(b.chin).toBeGreaterThan(a.chin + 10);
     for (const i of [0, 1]) expect(Math.abs(a.hp[i][2] - a.kn[i][2])).toBeLessThan(4); }
   // nâng gối treo xà: gối lên ngực
   { const { a, b } = D['bung|c'];
@@ -236,5 +243,87 @@ test('23: chạm cơ chính của từng bài hiện đúng tên + "cơ chính"'
     }
     expect(t, s.id).toBe(s.name + ' · cơ chính');
   }
+  expect(errs).toEqual([]);
+});
+
+/* ---------- cả 24 bài: nắm tay cầm, khung hình ---------- */
+const PULL = ['vai|a', 'vai|c', 'vai|d', 'vai|e', 'vai|f', 'lung|a', 'lung|b', 'lung|c', 'lung|d', 'lung|e', 'lung|f'];
+const ALL = [...PULL, ...EX.map(e => e.id)];
+/* mỗi nhóm mở trang mới: Chrome chỉ giữ 16 khung WebGL, quá số đó fig3d.js chuyển cả trang về 2D */
+const TABS = ['vai', 'lung', 'taytruoc', 'chan', 'bung'], FREE = ['lung|f', 'bung|a', 'bung|e'];
+
+for (const tab of TABS) test(`${tab}: ngón tay ôm từng đốt quanh tay cầm; tay cầm vẽ trùng tâm/trục/bán kính với J.hold`, async ({ page }) => {
+  const { errs, gl } = await open(page);
+  test.skip(!gl, 'không có WebGL');
+  await page.waitForFunction(() => window.MFT.fig3d._d && window.MFT.fig3d._d(), null, { timeout: 60000 });
+  for (const id of ALL.filter(i => i.startsWith(tab + '|') && !FREE.includes(i))) {
+    await show(page, { tab: id.split('|')[0], id });
+    for (const k of [0, .5, 1]) {
+      const g = await page.evaluate(([i, k]) => window.MFT.fig3d.gripAngles(i, k), [id, k]);
+      expect(g.length, id + ' thiếu J.hold').toBe(2);
+      for (const h of g) { expect(h.fold, `${id}@${k} ngón gập`).toBeGreaterThan(90); expect(h.pen, `${id}@${k} ngón lún vào tay cầm`).toBeLessThan(.4); expect(h.thumb, `${id}@${k} ngón cái hở`).toBeLessThan(2); }
+    }
+    /* tìm trong cảnh một khối trụ có cùng trục, bán kính, đi qua tâm tay cầm */
+    const miss = await page.evaluate(id => {
+      const A = window.MFT.fig3d, F = A.figs[id], M = window.MFT3D_PULL.ids.includes(id) ? window.MFT3D_PULL : window.MFT3D_LEGS, out = [];
+      for (const k of [0, .5, 1]) {
+        const J = M.J(id, k); F.g.update(J); F.g.scene.updateMatrixWorld(true);
+        J.hold.forEach((h, i) => {
+          let best = null;
+          F.g.scene.traverse(o => {
+            if (!o.isMesh || !o.geometry.type.startsWith('Cylinder') || !o.visible) return;
+            const e = o.matrixWorld.elements, V = h.c.constructor, ax = new V(e[4], e[5], e[6]), L = ax.length(), r = Math.hypot(e[0], e[1], e[2]); ax.divideScalar(L);
+            const w = h.c.clone().sub(new V(e[12], e[13], e[14])), t = w.dot(ax), off = w.addScaledVector(ax, -t).length();
+            if (Math.abs(ax.dot(h.ax)) > .999 && off < .3 && Math.abs(t) < L / 2 && Math.abs(r - h.r) < .12) best = o;
+          });
+          if (!best) out.push(`${id}@${k} tay ${i}`);
+        });
+      }
+      F.dirty = true; return out;
+    }, id);
+    expect(miss, 'tay cầm vẽ lệch J.hold').toEqual([]);
+  }
+  expect(errs).toEqual([]);
+});
+
+for (const tab of TABS) test(`${tab}: người và dụng cụ chính nằm trọn khung hình, lề ≥ 4% ở mọi góc nhìn sẵn có`, async ({ page }) => {
+  const { errs, gl } = await open(page);
+  test.skip(!gl, 'không có WebGL');
+  for (const id of ALL.filter(i => i.startsWith(tab + '|'))) {
+    await show(page, { tab: id.split('|')[0], id });
+    const w = await page.evaluate(id => {
+      const A = window.MFT.fig3d, F = A.figs[id], d = A._d(), M = window.MFT3D_PULL.ids.includes(id) ? window.MFT3D_PULL : window.MFT3D_LEGS;
+      const V = F.cfg.tgt.constructor, s = F.cfg.side, y0 = s - 28 * Math.sign(s), o = [0, 0, 0]; let worst = { m: 0 };
+      const pts = [0, .25, .5, .75, 1].map(k => { const m = A._pose(id, k), P = []; for (let i = 0; i < d.nv; i += 9) { A._skin(i, m, o); P.push(new V(...o)); } M.main(id, k).forEach(p => P.push(new V(...p))); return [k, P]; });
+      for (const [yaw, pitch] of [[14, 12], [y0, 12], [166, 12], [90, 12], [0, 12], [y0, 78]]) {
+        F.anim = null; F.cam.yaw = yaw; F.cam.pitch = pitch; A.seen(id); /* seen() đặt lại camera theo góc */
+        F.g.cam.updateMatrixWorld(true); F.g.cam.matrixWorldInverse.copy(F.g.cam.matrixWorld).invert();
+        for (const [k, P] of pts) for (const p of P) { const q = p.clone().project(F.g.cam), m = Math.max(Math.abs(q.x), Math.abs(q.y)); if (m > worst.m) worst = { m, yaw, pitch, k, x: +q.x.toFixed(2), y: +q.y.toFixed(2) }; }
+      }
+      return worst;
+    }, id);
+    expect(w.m, `${id} chạm mép ${JSON.stringify(w)}`).toBeLessThanOrEqual(.92);
+    expect(w.m, id + ' người quá nhỏ trong khung').toBeGreaterThan(.75);
+  }
+  expect(errs).toEqual([]);
+});
+
+test('cột sống: bài không khai báo J.spine thì mọi đốt trùng xương chậu; gập bụng cáp cong đều, da eo không rách', async ({ page }) => {
+  const { errs, gl } = await open(page);
+  test.skip(!gl, 'không có WebGL');
+  await page.waitForFunction(() => window.MFT.fig3d._d && window.MFT.fig3d._d(), null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    const A = window.MFT.fig3d, d = A._d(), nb = d.m.bones.length, o = { same: 0, sum: 0, st: {} };
+    for (const id of ['nguc|a', 'nguc|b', 'chan|a', 'vai|b', 'lung|b', 'chan|b']) for (const k of [0, 1]) { const m = A._pose(id, k); for (let j = nb; j < m.length; j++) m[j].elements.forEach((v, q) => { o.same = Math.max(o.same, Math.abs(v - m[0].elements[q])); }); }
+    for (let i = 0; i < d.nv; i++) { let s = 0; for (let q = 0; q < 4; q++) s += d.sw[i * 4 + q]; o.sum = Math.max(o.sum, Math.abs(s - 255)); }
+    /* giãn da vùng eo–sườn (đỉnh theo thân, cao độ 0,95–1,33 m) */
+    const tr = i => { let s = 0; for (let q = 0; q < 4; q++) if (d.si[i * 4 + q] === 0 || d.si[i * 4 + q] >= nb) s += d.sw[i * 4 + q]; return s > 250 && d.pos[i * 3 + 1] > .95 && d.pos[i * 3 + 1] < 1.33; };
+    const E = [], sk = d.layers.skin; for (let t = sk.start; t < sk.start + sk.count; t += 3) for (let q = 0; q < 3; q++) { const a = d.idx[t + q], b = d.idx[t + (q + 1) % 3]; if (a < b && tr(a) && tr(b)) E.push([a, b, Math.max(.01, Math.hypot(...[0, 1, 2].map(c => d.pos[a * 3 + c] - d.pos[b * 3 + c]))) * 82]); }
+    for (const id of ['bung|b', 'bung|c', 'bung|e']) { let w = 0; for (const k of [0, .5, 1]) { const m = A._pose(id, k), p = [0, 0, 0], q = [0, 0, 0]; for (const [a, b, L] of E) { A._skin(a, m, p); A._skin(b, m, q); w = Math.max(w, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / L); } } o.st[id] = +w.toFixed(2); }
+    o.n = E.length; return o;
+  });
+  console.log('eo', JSON.stringify(r));
+  expect(r.same).toBe(0); expect(r.n).toBeGreaterThan(2000);
+  for (const id in r.st) expect(r.st[id], id + ' da eo').toBeLessThan(1.8);
   expect(errs).toEqual([]);
 });

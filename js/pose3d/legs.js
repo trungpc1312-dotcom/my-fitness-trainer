@@ -5,7 +5,7 @@
    Dụng cụ riêng vẽ qua eq 'kit' (khối hộp/trụ khai báo theo tư thế); khối có hit:true là ghế/đệm/máy người không được lún vào. */
 (window.MFT3D_Q = window.MFT3D_Q || []).push(H => {
   const { V, P, N, lerpV, rad, torso, body, LEN, BODY, HAND, ANK } = H;
-  const { arms, faOf, across, proj, armFK, armIK, bend, solve, gripsOf, dbsOf, dApex } = H.armH; /* pull.js, nạp trước */
+  const { arms, faOf, across, proj, armFK, armIK, bend, solve, gripsOf, dbsOf, boxPts, gearPts } = H.armH; /* pull.js, nạp trước */
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
   const lerp = (a, b, k) => a + (b - a) * k;
   const rotX = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return V(v.x, v.y * c - v.z * s, v.y * s + v.z * c); };
@@ -61,7 +61,7 @@
   const LP = { lean: -60, pc: V(0, 37.5, 0), D: N(V(0, 1, 1)), U: N(V(0, 1, -1)), seat: 26.5, plate: rad(28) }; /* máy đạp đùi 45°: lưng ngả, tựa lưng 30° so với sàn */
   const LE = { lean: -10, seat: 44, hip: 9.4 };  /* máy đá đùi */
   LE.pc = V(0, LE.seat + LE.hip, 0);
-  const CC = { col: [0, 66], h: 192 };                      /* gập bụng cáp quỳ: cột cáp trước mặt */
+  const CC = { col: [0, 80], h: 192 };                      /* gập bụng cáp quỳ: cột cáp trước mặt */
   const BAR = { y: 205, z: 0, x: 22 };                      /* xà đơn */
   const WC = { col: [62, 4], h: 186 };                      /* gập xoay cáp: cột cáp bên trái người tập */
   const LC = { col: [10, 44], h: 7, hold: [0, 104, 37] };   /* móc đùi cáp: cột cáp trước mặt, ròng rọc thấp */
@@ -99,18 +99,18 @@
     },
     /* Chân b: RDL tạ đơn — gối chùng nhẹ, đẩy hông ra sau, lưng phẳng, tạ đi thẳng đứng sát chân xuống giữa ống chân */
     rdl(k) {
-      const lean = lerp(3, 79, k), { u, fw } = torso(lean);
+      const lean = lerp(3, 82, k), { u, fw } = torso(lean);
       /* hông đi trên cung giữ khoảng hông–cổ chân gần như không đổi (gối chùng ~20°, giữ góc) */
       const dz = lerp(-1.5, -23, k), dd = lerp(64.6, 63.4, k), an = [V(10, ANK, 0), V(-10, ANK, 0)];
       const pc = V(0, ANK + Math.sqrt(dd * dd - 3.3 * 3.3 - dz * dz), dz);
       const J = body({ pc, u, fw }, { an, pole: [N(V(.25, 0, 1)), N(V(-.25, 0, 1))], foot: FEET });
       J.headFollow = true; /* cổ thẳng hàng lưng */
       arms(J);
-      /* tay buông gần thẳng (khuỷu ~10°); tạ trượt sát mặt trước đùi/ống chân: z = mặt trước chân ở độ cao đó + bán kính đĩa tạ */
-      const legZ = y => { const kn = J.kn[0], [a, b, ra, rb] = y > kn.y ? [J.hp[0], kn, 8.6, 6.4] : [kn, J.an[0], 6.4, 4.4], t = Math.max(0, Math.min(1, (a.y - y) / (a.y - b.y))); return a.z + (b.z - a.z) * t + ra + (rb - ra) * t; };
+      /* tay buông gần thẳng (khuỷu ~14°); tạ trượt sát mặt trước đùi/ống chân: z = mặt trước chân ở độ cao đó + bán kính đĩa tạ */
+      const legZ = y => { const kn = J.kn[0], [a, b, ra, rb] = y > kn.y ? [J.hp[0], kn, 7.1, 6] : [kn, J.an[0], 6, -3], t = Math.max(0, Math.min(1, (a.y - y) / (a.y - b.y))); return a.z + (b.z - a.z) * t + ra + (rb - ra) * t; };
       S2.forEach((s, i) => {
-        const put = y => { J.herr = 0; armIK(J, i, V(12 * s, y, legZ(y) + 4.6 + .7), V(0, -1, 0), N(V(.5 * s, 0, -1)), V(0, 0, -1), 1.3, X); };
-        put(solve(y => { put(y); return bend(J, i) - 10; }, J.sh[i].y - 50, J.sh[i].y - 40));
+        const put = y => { J.herr = 0; armIK(J, i, V(13 * s, y, legZ(y) + 4.6 + .7), V(0, -1, 0), N(V(.5 * s, 0, -1)), V(0, 0, -1), 1.3, X); };
+        put(solve(y => { put(y); return bend(J, i) - 14; }, J.sh[i].y - 50, J.sh[i].y - 40));
       });
       dbsOf(J);
       return J;
@@ -160,7 +160,7 @@
       J.ferr = Math.max(legErr(J, an), Math.abs(J.an[1].y - ANK));
       footAt(J, 0, rad(lerp(-28, 0, k)), Z);
       arms(J);
-      S2.forEach((s, i) => armIK(J, i, V(LC.hold[0] + 15 * s, LC.hold[1], LC.hold[2]), Z, N(V(.6 * s, -1, 0)), V(0, -1, 0), 1.4, X));
+      S2.forEach((s, i) => armIK(J, i, V(LC.hold[0] + 13 * s, LC.hold[1], LC.hold[2]), Z, N(V(.35 * s, -1, 0)), V(0, -1, 0), 1.4, X));
       gripsOf(J);
       return J;
     },
@@ -174,7 +174,7 @@
       J.ferr = legErr(J, an);
       [0, 1].forEach(i => footAt(J, i, rad(-5), Z));
       arms(J);
-      S2.forEach((s, i) => armIK(J, i, V(21 * s, LE.seat + 6, 1), V(0, -1, 0), N(V(.5 * s, 0, -1)), V(-s, -.3, 0), 1.4, Z));
+      S2.forEach((s, i) => armIK(J, i, V(21 * s, LE.seat + 6, -4), V(0, -1, 0), N(V(.5 * s, 0, -1)), V(-s, -.3, 0), 1.4, Z));
       gripsOf(J);
       /* trục máy ngang khớp gối; đệm con lăn trên mặt trước cổ chân */
       const kn = J.kn[0], s = N(J.an[0].clone().sub(kn)), fr = N(rotX(s, -Math.PI / 2));
@@ -212,23 +212,23 @@
       const hu = C.u.clone().applyAxisAngle(J.lf, J.chin), hf = C.fw.clone().applyAxisAngle(J.lf, J.chin);
       J.knot = P(hd, hu, 21, hf, 11);
       S2.forEach((s, i) => { const c = P(hd, J.lf, 9.5 * s, hf, 8, hu, 0);
-        armIK(J, i, c, C.u, N(P(V(), C.fw, 1, C.u, -1, J.lf, .3 * s)), P(V(), J.lf, -s, C.fw, -.2), 1.2, (fa, pp) => proj(N(J.knot.clone().sub(c)), pp)); });
+        armIK(J, i, c, C.u, N(P(V(), C.fw, 1, C.u, -1, J.lf, .3 * s)), P(V(), J.lf, -s, C.fw, -.2), 1.2, (fa, pp) => { const q = across(fa, pp), t = proj(N(J.knot.clone().sub(c)), pp); return q.multiplyScalar(q.dot(t) < 0 ? -1 : 1).lerp(t, .45); }); });
       gripsOf(J); J.grip[2] = J.knot;
       return J;
     },
     /* Bụng c: nâng gối treo xà — treo thẳng tay, vai siết; gối lên ngực, xương chậu cuộn lên (thân ngả nhẹ) */
     hangRaise(k) {
       /* cuộn xương chậu về phía ngực: chậu ngả sau 38°, cột sống gập 34° → lồng ngực gần như treo yên */
-      const { u, fw } = torso(lerp(0, -40, k)), spine = rad(lerp(3, 36, k)), gx = 24;
+      const { u, fw } = torso(lerp(-15.5, -47.5, k)), spine = rad(lerp(3, 36, k)), gx = 28;
       const hang = y => {
         const C0 = body({ pc: V(), u, fw, spine }, { an: [V(6, -60, 0), V(-6, -60, 0)], pole: [Z, Z], foot: FEET }).ch;
-        const pc = P(V(0, y, -5), C0.u, -BODY.sh.u).sub(C0.pc), hp = hipsOf(pc, u, fw);
-        const fk = hp.map((h, i) => legFK(h, N(P(u.clone().negate(), latOf(u, fw), .05 * (i ? -1 : 1))), fw, rad(lerp(5, 88, k)), rad(lerp(12, 100, k))));
+        const pc = P(V(0, y, -8), C0.u, -BODY.sh.u).sub(C0.pc), hp = hipsOf(pc, u, fw);
+        const fk = hp.map((h, i) => legFK(h, N(P(u.clone().negate(), latOf(u, fw), .05 * (i ? -1 : 1))), fw, rad(lerp(-7, 86, k)), rad(lerp(12, 100, k))));
         const J = body({ pc, u, fw, spine }, { an: fk.map(f => f.an), pole: fk.map(f => f.pole), foot: FEET }); J.fk = fk;
-        arms(J); S2.forEach((s, i) => armIK(J, i, V(gx * s, BAR.y, BAR.z), Y, N(V(.7 * s, 0, .3)), Z, 1.6, X));
+        arms(J); S2.forEach((s, i) => armIK(J, i, V(gx * s, BAR.y, BAR.z), Y, N(V(.3 * s, 0, 1)), Z, 1.6, X));
         return J;
       };
-      if (HANG == null) { const k0 = k; HANG = k0; HANG = solve(y => bend(hang(y), 0) - 9, BAR.y - 54, BAR.y - 34); }
+      if (HANG == null) { const k0 = k; HANG = k0; HANG = solve(y => bend(hang(y), 0) - 15, BAR.y - 54, BAR.y - 34); }
       const J = hang(HANG), fk = J.fk;
       J.ferr = legErr(J, fk.map(f => f.an));
       [0, 1].forEach(i => footAt(J, i, rad(28), fw));
@@ -244,12 +244,12 @@
       const foot = [N(rotY(V(.25, 0, 1), rad(lerp(0, -55, k)))), N(V(-.3, 0, 1))]; /* xoay trên bàn chân sau (trái) */
       const J = body({ pc, u, fw }, { an, pole: [N(P(foot[0], X, .2)), N(P(foot[1], X, -.2))], foot });
       /* tay gần thẳng: tay cầm đi trên cung trước ngực, từ trên cao phía cột cáp chéo xuống hông phải */
-      const e = rad(lerp(20, -44, k)), mid = P(P(pc, u, BODY.sh.u), fw, 45.3 * Math.cos(e), u, 45.3 * Math.sin(e)); /* thân xoay mang tay chéo người */
+      const e = rad(lerp(20, -44, k)), mid = P(P(pc, u, BODY.sh.u), fw, lerp(46, 44.8, k) * Math.cos(e), u, lerp(46, 44.8, k) * Math.sin(e), J.lf, 2.5 * k); /* thân xoay mang tay chéo người */
       const L = J.lf.clone();
       /* tay cầm chữ D: hai bàn tay úp cạnh nhau trên cán, cán vuông góc với cáp */
-      const pul = V(WC.col[0], WC.h, WC.col[1]), dir = N(pul.clone().sub(mid)), ax = proj(L, dir);
+      const pul = V(WC.col[0], WC.h, WC.col[1]), dir = N(pul.clone().sub(mid)), ax = N(proj(L, dir).lerp(L, .5));
       arms(J);
-      S2.forEach((s, i) => armIK(J, i, P(mid, ax, 4.7 * s), fw, N(P(V(), Y, -1, fw, .2, L, .5 * s)), P(V(), u, -1, fw, -.3), 1.4, ax));
+      S2.forEach((s, i) => armIK(J, i, P(mid, ax, 4.2 * s), fw, N(P(V(), Y, -1, fw, .2, L, .5 * s)), P(V(), u, -1, fw, -.3), 1.4, ax));
       gripsOf(J); J.grip[2] = P(mid, dir, 13);
       return J;
     },
@@ -257,13 +257,16 @@
     plank(k) {
       const shY = MAT + 2.9 + Math.sqrt(LEN.ua ** 2 - (BODY.sh.lf * (1.2 - 1)) ** 2 - 3 ** 2), shZ = -40, ay = MAT + 15;
       const legL = lerp(65.5, 66.1, k), Ltot = BODY.sh.u + legL, ang = Math.asin((shY - ay) / Ltot) + rad(lerp(.8, 0, k));
-      const u = V(0, Math.sin(ang), -Math.cos(ang)), fw = V(0, -Math.cos(ang), -Math.sin(ang));
-      const pc = P(V(0, shY, shZ), u, -BODY.sh.u), hp = hipsOf(pc, u, fw);
-      const an = hp.map(h => { const d = P(V(), u, -1); return P(h, d, legL, X, .9 * Math.sign(h.x)); });
+      /* l = đường thẳng vai–gót (khung lồng ngực); B cụp mông: xương chậu xoay sau 7° so với lồng ngực */
+      const l = V(0, Math.sin(ang), -Math.cos(ang)), lw = V(0, -Math.cos(ang), -Math.sin(ang)), spine = rad(lerp(0, 7, k));
+      const u = P(V(), l, Math.cos(spine), lw, -Math.sin(spine)), fw = P(V(), lw, Math.cos(spine), l, Math.sin(spine));
+      const o = body({ pc: V(), u, fw, spine }, { an: [V(6, 0, 60), V(-6, 0, 60)], pole: [fw, fw], foot: FEET }).ch.pc;
+      const pc = P(V(0, shY, shZ), l, -BODY.sh.u).sub(o), hp = hipsOf(pc, u, fw);
+      const an = hp.map(h => { const d = P(V(), l, -1); return P(h, d, legL, X, .9 * Math.sign(h.x)); });
       an.forEach(a => { a.y = ay; });
-      const J = body({ pc, u, fw, hfw: 0 }, { an, pole: [fw, fw], foot: FEET });
+      const J = body({ pc, u, fw, spine, hfw: 0 }, { an, pole: [fw, fw], foot: FEET });
       J.ferr = legErr(J, an);
-      [0, 1].forEach(i => footAt(J, i, rad(-26), fw));
+      [0, 1].forEach(i => footAt(J, i, rad(-26), lw));
       arms(J);
       [0, 1].forEach(i => {
         const s = Math.sign(J.sh[i].x), el = V(J.sh[i].x * 1.2, MAT + 2.9, J.sh[i].z + 3);
@@ -277,7 +280,7 @@
   /* tay nắm tay cầm hai bên ghế máy đạp đùi */
   function lpHands(J) {
     arms(J);
-    S2.forEach((s, i) => armIK(J, i, V(21 * s, LP.seat + 9, -1), Z, N(V(.6 * s, -1, 0)), V(-s, 0, 0), 1.4, Z));
+    S2.forEach((s, i) => armIK(J, i, V(21 * s, LP.seat + 9, -1), Z, N(V(.6 * s, -1, 0)), V(-s, 0, 0), 1.4, (fa, pp) => { const a = across(fa, pp); return a.y > 0 ? a.negate() : a; }));
     gripsOf(J);
   }
 
@@ -322,7 +325,7 @@
         S(P(at(18, 6), X, 26), V(26, 0, P(at(18, 6), X, 0).z), 2.2, 'eq'), S(P(at(18, 6), X, -26), V(-26, 0, P(at(18, 6), X, 0).z), 2.2, 'eq'),
         S(P(at(118, 6), X, 26), V(26, 0, P(at(118, 6), X, 0).z), 2.2, 'eq'), S(P(at(118, 6), X, -26), V(-26, 0, P(at(118, 6), X, 0).z), 2.2, 'eq'),
         C(arr(P(cr, X, 34)), 2, 16), C(arr(P(cr, X, -34)), 2, 16),
-        { ...C(arr(P(cr, X, 33)), 14, 4, 'plate') }, { ...C(arr(P(cr, X, -33)), 14, 4, 'plate') },
+        { ...C(arr(P(cr, X, 33)), 14, 4, 'plate'), main: 1 }, { ...C(arr(P(cr, X, -33)), 14, 4, 'plate'), main: 1 },
         /* tay cầm bên ghế */
         ...sideH(J.hold, 1.5),
       ];
@@ -341,7 +344,7 @@
         /* trục, cần gạt (bên phải người tập) xoay theo gối, đệm con lăn */
         C(arr(P(piv, X, -22)), 3.4, 6, 'metal'), B([-22, piv.y / 2, piv.z - 4], [5, piv.y, 5], 0, 'eq'),
         S(P(piv, X, -24), P(pad, X, -24), 2, 'metal', 'box'), S(P(pad, X, -24), P(pad, X, 16), 1.1, 'metal'),
-        C(arr(P(pad, X, 7)), 3.6, 14, 'pad'), C(arr(P(pad, X, -7)), 3.6, 14, 'pad'),
+        { ...C(arr(P(pad, X, 7)), 3.6, 14, 'pad'), main: 1 }, C(arr(P(pad, X, -7)), 3.6, 14, 'pad'),
       ];
     },
     lc(J) {
@@ -350,7 +353,7 @@
         B([x, 105, z + 4], [6, 210, 6], 0, 'rack'), B([x, 1.5, z + 4], [30, 3, 30], 0, 'rack'),
         C([x, LC.h, z], 3.2, 3), S(top, an, .35),
         C(arr(an), 4.6, 6, 'pad'),
-        S(V(hd[0] - 22, hd[1], hd[2]), V(hd[0] + 22, hd[1], hd[2]), 1.4), S(V(x, hd[1], hd[2]), V(x, hd[1], z + 4), 1.6, 'eq'),
+        S(V(hd[0] - 25, hd[1], hd[2]), V(hd[0] + 25, hd[1], hd[2]), 1.4), S(V(x, hd[1], hd[2]), V(x, hd[1], z + 4), 1.6, 'eq'),
       ];
     },
     sbar(J) {
@@ -359,7 +362,7 @@
     },
     /* tay cầm chữ D bản rộng cho hai tay */
     dbar(J) {
-      const [a, b] = J.hold, ax = a.ax, t = J.grip[2], m = lerpV(a.c, b.c, .5), e = P(m, ax, 10.5), f = P(m, ax, -10.5), d = N(t.clone().sub(m));
+      const [a, b] = J.hold, ax = a.ax, t = J.grip[2], m = lerpV(a.c, b.c, .5), e = P(m, ax, 11.5), f = P(m, ax, -11.5), d = N(t.clone().sub(m));
       return [S(e, f, a.r), S(e, P(e, d, 6), .9), S(f, P(f, d, 6), .9), S(P(e, d, 6), t, .9), S(P(f, d, 6), t, .9)];
     },
     mat(J, cfg) { return [mat(cfg.matZ || 0, cfg.matL || 150, cfg.matW)]; },
@@ -393,31 +396,31 @@
 
   /* ---------- cấu hình 13 bài ---------- */
   const cfg = {
-    'taytruoc|a': { pose: 'curlInc', start: 's', side: 90, tgt: V(0, 52, -6), R: 70, eq: ['kit', 'db'], kit: 'inc',
+    'taytruoc|a': { pose: 'curlInc', start: 's', side: 90, tgt: V(0, 45, 4), R: 78, eq: ['kit', 'db'], kit: 'inc',
       roles: { bi: 1, brach: 2, fore: 2 }, shadow: [0, 6, 34, 48], floor: 0 },
-    'taytruoc|b': { pose: 'hammer', start: 's', side: 90, tgt: V(0, 72, 0), R: 76, eq: ['db'],
+    'taytruoc|b': { pose: 'hammer', start: 's', side: 90, tgt: V(0, 70, 5), R: 86, eq: ['db'],
       roles: { brach: 1, fore: 1, bi: 2 }, shadow: [0, 2, 34, 22], floor: 0 },
-    'taytruoc|c': { pose: 'revCurl', start: 's', side: 90, tgt: V(0, 72, 10), R: 78, eq: ['cable', 'kit'], kit: 'sbar', kitMove: true,
+    'taytruoc|c': { pose: 'revCurl', start: 's', side: 90, tgt: V(0, 70, 7), R: 86, eq: ['cable', 'kit'], kit: 'sbar', kitMove: true,
       cable: [{ at: [0, 44], h: 7, hand: 'mid' }], roles: { fore: 1, brach: 1, bi: 2 }, shadow: [0, 2, 34, 22], floor: 0 },
-    'chan|b': { pose: 'rdl', start: 's', side: 90, tgt: V(0, 62, 0), R: 76, eq: ['db'],
+    'chan|b': { pose: 'rdl', start: 's', side: 90, tgt: V(0, 69, 7), R: 87, eq: ['db'],
       roles: { ham: 1, glute: 2, lowb: 2, add: 2 }, shadow: [0, 6, 34, 34], floor: 0 },
-    'chan|c': { pose: 'legPress', start: 's', side: 90, tgt: V(0, 52, 18), R: 92, eq: ['kit'], kit: 'lp', kitMove: true,
+    'chan|c': { pose: 'legPress', start: 's', side: 90, tgt: V(0, 58, 18), R: 80, eq: ['kit'], kit: 'lp', kitMove: true,
       roles: { quad: 1, glute: 2, add: 2 }, shadow: [0, 14, 40, 60], floor: 0 },
-    'chan|d': { pose: 'legCurl', start: 's', side: 90, tgt: V(0, 70, 4), R: 80, eq: ['kit'], kit: 'lc', kitMove: true,
+    'chan|d': { pose: 'legCurl', start: 's', side: 90, tgt: V(4, 70, 0), R: 84, eq: ['kit'], kit: 'lc', kitMove: true,
       roles: { ham: 1, calf: 2 }, shadow: [0, 2, 34, 30], floor: 0 },
-    'chan|e': { pose: 'legExt', start: 's', side: 90, tgt: V(0, 56, 18), R: 72, eq: ['kit'], kit: 'le', kitMove: true,
+    'chan|e': { pose: 'legExt', start: 's', side: 90, tgt: V(0, 63, 16), R: 74, eq: ['kit'], kit: 'le', kitMove: true,
       roles: { quad: 1 }, shadow: [0, 10, 36, 40], floor: 0 },
-    'chan|f': { pose: 'calfPress', start: 's', side: 90, tgt: V(0, 52, 18), R: 92, eq: ['kit'], kit: 'lp', kitMove: true,
+    'chan|f': { pose: 'calfPress', start: 's', side: 90, tgt: V(0, 60, 16), R: 82, eq: ['kit'], kit: 'lp', kitMove: true,
       roles: { calf: 1 }, shadow: [0, 14, 40, 60], floor: 0 },
-    'bung|a': { pose: 'deadBug', start: 's', side: 90, tgt: V(0, 30, -6), R: 72, eq: ['kit'], kit: 'mat', matZ: -6, matL: 170,
+    'bung|a': { pose: 'deadBug', start: 's', side: 90, tgt: V(0, 40, -6), R: 77, eq: ['kit'], kit: 'mat', matZ: -6, matL: 170,
       roles: { abs: 1, serr: 2 }, shadow: [0, -10, 30, 70], floor: MAT },
-    'bung|b': { pose: 'crunch', start: 's', side: 90, tgt: V(0, 62, 12), R: 82, eq: ['cable', 'kit'], kit: 'rope', kitMove: true, matZ: -12, matL: 50,
+    'bung|b': { pose: 'crunch', start: 's', side: 90, tgt: V(0, 53, 20), R: 84, eq: ['cable', 'kit'], kit: 'rope', kitMove: true, matZ: -12, matL: 50,
       cable: [{ at: CC.col, h: CC.h, hand: 2 }], roles: { abs: 1, serr: 2 }, shadow: [0, -8, 30, 36], floor: MAT },
-    'bung|c': { pose: 'hangRaise', start: 's', side: 90, tgt: V(0, 132, 4), R: 98, eq: ['pullbar'], barY: BAR.y, barZ: BAR.z,
+    'bung|c': { pose: 'hangRaise', start: 's', side: 90, tgt: V(0, 125, 19), R: 103, eq: ['pullbar'], barY: BAR.y, barZ: BAR.z,
       roles: { abs: 1, lats: 2, fore: 2 }, shadow: [0, 0, 26, 22], floor: 0 },
-    'bung|d': { pose: 'chop', start: 'f', side: 90, tgt: V(14, 84, 0), R: 92, eq: ['cable', 'kit'], kit: 'dbar', kitMove: true,
+    'bung|d': { pose: 'chop', start: 'f', side: 90, tgt: V(4, 66, 7), R: 88, eq: ['cable', 'kit'], kit: 'dbar', kitMove: true,
       cable: [{ at: WC.col, h: WC.h, hand: 2 }], roles: { abs: 1, serr: 2 }, shadow: [0, 2, 44, 26], floor: 0 },
-    'bung|e': { pose: 'plank', start: 's', side: 90, tgt: V(0, 22, 6), R: 76, eq: ['kit'], kit: 'mat', matZ: 8, matL: 170,
+    'bung|e': { pose: 'plank', start: 's', side: 90, tgt: V(0, 26, 6), R: 72, eq: ['kit'], kit: 'mat', matZ: 8, matL: 170,
       roles: { abs: 1, glute: 2, quad: 2, serr: 2 }, shadow: [0, 12, 26, 70], floor: MAT },
   };
 
@@ -426,6 +429,8 @@
     ids: Object.keys(cfg),
     J: (id, k) => H.POSE[cfg[id].pose](k),
     hits: (id, k) => { const c = cfg[id]; if (!c.kit) return []; return KIT[c.kit](H.POSE[c.pose](k), c).filter(it => it.hit).map(it => ({ n: it.hit, c: it.c, s: it.s, rx: it.rx || 0 })); },
+    main: (id, k) => { const c = cfg[id], J = H.POSE[c.pose](k), its = c.kit ? KIT[c.kit](J, c).filter(it => it.hit || it.main) : [];
+      return [...gearPts(J), ...its.flatMap(it => it.a ? [it.a, it.b] : boxPts(V(...it.c), it.ax === 'x' ? [Y, X, Z] : [X, V(0, Math.cos(it.rx || 0), Math.sin(it.rx || 0)), V(0, -Math.sin(it.rx || 0), Math.cos(it.rx || 0))], it.ax === 'x' ? [it.s[0] * .72, it.s[1] / 2, it.s[2] * .72] : it.s.map(v => v / 2)))].map(v => [v.x, v.y, v.z]); },
     floor: id => cfg[id].floor || 0,
     ready: true,
   };
