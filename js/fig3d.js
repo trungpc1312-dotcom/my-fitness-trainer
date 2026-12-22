@@ -1080,7 +1080,7 @@ function init() {
   } else list.forEach(F => { F.vis = true; });
 
   /* màu nhấn đổi (builder A đổi data-accent / style trên <html>) hoặc chế độ sáng/tối */
-  const recolor = () => { readPalette(); list.forEach(F => { if (F.r) { F.g.setPalette(); F.dirty = true; } }); kick(); };
+  const recolor = () => { readPalette(); list.forEach(F => { if (F.g) { F.g.setPalette(); F.dirty = true; } }); kick(); };
   new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-accent', 'data-theme', 'style', 'class'] });
   if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener && mq.addEventListener('change', recolor); }
   document.addEventListener('visibilitychange', kick);
@@ -1112,7 +1112,7 @@ function init() {
       if (t >= 1) F.anim = null; F.dirty = true;
     }
     if (Math.abs(k - F.lastK) < 1e-4 && !F.dirty) return;
-    const t0 = performance.now();
+    const t0 = performance.now(); F.seen = t0;
     F.lastK = k; F.dirty = false;
     resize(F);
     F.g.update(POSE[F.cfg.pose](k));
@@ -1133,17 +1133,38 @@ function init() {
     F.shOn = on;
     A.mat.forEach(m => { m.userData.u.uShadow.value = on ? 1 : 0; });
   }
+  /* Kho khung vẽ: trình duyệt chỉ giữ một số khung WebGL cùng lúc (Chrome 16, điện thoại có thể ít hơn), nên các hình dùng chung
+     POOL khung. Hình cần vẽ mà chưa có khung thì lấy khung của hình đã ra khỏi màn hình lâu nhất (canvas chuyển sang thẻ mới,
+     shader đã biên dịch dùng lại); cảnh (F.g) giữ nguyên. Chỉ mở thêm (tới POOLX) khi mọi khung đều đang hiện trên màn hình. */
+  const POOL = 4, POOLX = 8, pool = []; let lost = [];
+  function newRenderer() {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    r.setClearColor(0x000000, 0);
+    const cv = r.domElement; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Hình 3D bài tập, vuốt ngang để xoay');
+    const p = { r, F: null };
+    /* mất một khung (máy thiếu bộ nhớ, app ở nền lâu…): bỏ khung đó, hình tự dựng lại; mất liên tục (>5 lần/20 giây) mới về 2D */
+    cv.addEventListener('webglcontextlost', ev => {
+      ev.preventDefault(); const F = p.F, q = pool.indexOf(p); if (q >= 0) pool.splice(q, 1);
+      release(p); r.dispose();
+      const t = performance.now(); lost = lost.filter(x => t - x < 20000); lost.push(t);
+      if (lost.length > 5) { fallback(); return; }
+      if (F) { F.dirty = true; kick(); }
+    });
+    pool.push(p); return p;
+  }
+  function release(p) {
+    p.r.domElement.remove(); const F = p.F; p.F = null;
+    if (F) { F.r = null; F.w = F.h = 0; F.shOn = false; F.shN = 0; F.lastK = -1; }
+  }
   function setup(F) {
     try {
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-      r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-      r.setClearColor(0x000000, 0);
-      const cv = r.domElement; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Hình 3D bài tập, vuốt ngang để xoay');
-      cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); fallback(); });
-      F.wrap.prepend(cv);
-      F.r = r; F.g = build(F.cfg);
-      if (AN.d) attachAnat(F.g);
-      F.g.setPalette(); F.syncMode();
+      let p = pool.find(x => !x.F);
+      if (!p && pool.length >= POOL) { p = pool.filter(x => !active(x.F)).sort((a, b) => (a.F.seen || 0) - (b.F.seen || 0))[0]; if (!p && pool.length >= POOLX) p = pool.slice().sort((a, b) => (a.F.seen || 0) - (b.F.seen || 0))[0]; if (p) release(p); }
+      if (!p) p = newRenderer();
+      p.F = F; F.r = p.r; F.dirty = true; F.seen = performance.now(); F.wrap.prepend(p.r.domElement);
+      if (!F.g) { F.g = build(F.cfg); if (AN.d) attachAnat(F.g); F.g.setPalette(); }
+      F.syncMode();
       return true;
     } catch (e) { fallback(); return false; }
   }
@@ -1211,7 +1232,7 @@ function init() {
     return true;
   }
   API.setView = (id, v) => API.figs[id] && setView(API.figs[id], v);
-  const FA_ = id => { const F = API.figs[id]; return F && F.r && F.g && F.g.anat ? F : null; };
+  const FA_ = id => { const F = API.figs[id]; if (F && F.g && !F.r) setup(F); return F && F.r && F.g && F.g.anat ? F : null; };
   API.isAnat = id => !!FA_(id);
   API._d = () => AN.d;
   /* cho test: độ gập ngón (tổng 3 đốt, độ), độ lún đốt ngón vào tay cầm và khe đầu ngón cái (đơn vị cảnh) của 2 tay */
@@ -1360,7 +1381,7 @@ function init() {
   loadAnat().then(d => {
     API.anat = AN.st;
     if (!d) return;
-    list.forEach(F => { if (F.r && !F.g.anat) { attachAnat(F.g); F.g.setPalette(); F.syncMode(); F.dirty = true; } });
+    list.forEach(F => { if (F.g && !F.g.anat) { attachAnat(F.g); F.g.setPalette(); F.syncMode(); F.dirty = true; } });
     kick();
   });
   kick();
