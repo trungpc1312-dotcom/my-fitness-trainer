@@ -594,6 +594,53 @@ function holdCurl(hold, i, Mh, hx, mcp) {
   while (a < rad(130) && inside(a)) a += rad(4);
   return a;
 }
+/* Nắm từng đốt (K1 + K2): tính trong hệ nghỉ của bàn tay (mét). Mỗi đốt ngón gập quanh trục tay cầm tới khi vừa chạm mặt tay cầm;
+   ngón cái dò 4 góc để vòng phía đối diện và khoá gần ngón trỏ. Kết quả là ma trận cục bộ, dùng: out[xương] = out[hand] × L.
+   Tay cầm gần như đứng yên so với bàn tay nên lưu đệm theo vị trí làm tròn (~1 mm). */
+const GRIPC = new Map();
+function gripLocal(i, hold, Mh) {
+  const fj = AN.d.m.joints.fj; if (!fj) return null;
+  const inv = _hm.copy(Mh).invert(), c = hold.c.clone().applyMatrix4(inv), a = N(hold.ax.clone().transformDirection(inv)), r = hold.r / S3, T = FING_T / S3;
+  const key = i + '|' + [c.x, c.y, c.z].map(v => Math.round(v * 1000)).join() + '|' + [a.x, a.y, a.z].map(v => Math.round(v * 40)).join() + '|' + r.toFixed(4);
+  let L = GRIPC.get(key); if (L) return L;
+  const R = AN.d.R, n = N(R.palm[i].clone()), P3 = q => V(q[0], q[1], q[2]), pt = V();
+  /* trục gập: dọc tay cầm, chiều sao cho ngón (hướng xuống −y) gập về phía lòng bàn tay (n) */
+  const ax = a.clone(); if (V().crossVectors(ax, V(0, -1, 0)).dot(n) < 0) ax.negate();
+  const dist = p => { pt.copy(p).sub(c); return pt.addScaledVector(ax, -pt.dot(ax)).length(); };
+  const about = (o, u, ang) => new THREE.Matrix4().makeTranslation(o.x, o.y, o.z).multiply(new THREE.Matrix4().makeRotationAxis(u, ang)).multiply(new THREE.Matrix4().makeTranslation(-o.x, -o.y, -o.z));
+  L = {}; const taken = [];
+  FINGB.slice(0, 4).forEach(f => {
+    const q = fj[f][i].map(P3); let M = new THREE.Matrix4();
+    [[-25, 95], [0, 105], [0, 70]].forEach(([lo, hi], k) => {
+      const o = q[k].clone().applyMatrix4(M), e = q[k + 1].clone().applyMatrix4(M), w = V(); let best = lo, prev = false;
+      for (let d = lo; d <= hi; d += 2.5) {
+        w.copy(e).sub(o).applyAxisAngle(ax, rad(d));
+        const free = [.5, 1].every(t => dist(V().copy(o).addScaledVector(w, t)) >= r + T);
+        if (free) { best = d; prev = true; } else if (prev) break;
+      }
+      M = about(o, ax, rad(best)).multiply(M); L[f + (k + 1)] = M.clone();
+      const e2 = q[k + 1].clone().applyMatrix4(M); taken.push(e2, o.clone().lerp(e2, .5));
+    });
+  });
+  const q = fj.pol[i].map(P3), uln = V(i ? 1 : -1, 0, 0), sg = N(q[2].clone().sub(q[1])), pad = n.clone().multiplyScalar(.6).add(uln.clone().multiplyScalar(.8));
+  pad.addScaledVector(sg, -pad.dot(sg)).normalize(); const fl = N(V().crossVectors(sg, pad)), op = V(0, i ? 1 : -1, 0);
+  const chain = g => { const m1 = about(q[0], op, rad(g[0])).multiply(about(q[0], fl, rad(g[1]))), m2 = m1.clone().multiply(about(q[1], fl, rad(g[2]))), m3 = m2.clone().multiply(about(q[2], fl, rad(g[3]))); return [m1, m2, m3]; };
+  const cost = g => {
+    const [m1, m2, m3] = chain(g), p1 = q[1].clone().applyMatrix4(m1), p2 = q[2].clone().applyMatrix4(m2), p3 = q[3].clone().applyMatrix4(m3); let v = 0;
+    [p1, p1.clone().lerp(p2, .5), p2, p2.clone().lerp(p3, .5), p3].forEach(p => {
+      const e = r + T - dist(p); if (e > 0) v += e * 400;
+      taken.forEach(t => { const e2 = 1.7 * T - p.distanceTo(t); if (e2 > 0) v += e2 * 200; });
+    });
+    v += Math.abs(dist(p3) - r - T) * 60 + Math.max(0, dist(p2) - r - T) * 30;
+    const out = p3.clone().sub(c); out.addScaledVector(ax, -out.dot(ax)).normalize(); v += (1 - out.dot(n)) * .35;
+    return v + (g[0] * g[0] + g[1] * g[1]) * 2e-5 + (g[2] * g[2] + g[3] * g[3]) * 1e-5;
+  };
+  const LIM = [[-20, 60], [-25, 45], [-5, 55], [-10, 75]]; let g = [0, 0, 0, 0], gc = cost(g);
+  for (let x = -20; x <= 60; x += 16) for (let y = -25; y <= 45; y += 14) for (let z = 0; z <= 50; z += 25) for (let w = 0; w <= 70; w += 35) { const t = [x, y, z, w], v = cost(t); if (v < gc) { gc = v; g = t; } }
+  for (let st = 8; st > .8; st /= 2) for (let it = 0; it < 6; it++) for (let k = 0; k < 4; k++) for (const s of [-st, st]) { const t = g.slice(); t[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], t[k] + s)); const v = cost(t); if (v < gc) { gc = v; g = t; } }
+  chain(g).forEach((m, k) => { L['pol' + (k + 1)] = m; });
+  L.g = g; if (GRIPC.size > 400) GRIPC.clear(); GRIPC.set(key, L); return L;
+}
 function poseBones(J, out) {
   const R = AN.d.R, set = (i, F) => out[i].multiplyMatrices(F, R.inv[i]);
   const tor = basis(J.pc, J.lf, J.u, J.fw), qt = new THREE.Quaternion().setFromRotationMatrix(tor);
@@ -638,8 +685,10 @@ function poseBones(J, out) {
     const mcp = R.mcp[i].clone().applyMatrix4(out[LB('hand', i)]);
     const hx = V(); HD.extractBasis(hx, V(), V());
     set(LB('fing', i), rotAbout(HD, hx, hold ? holdCurl(hold, i, out[LB('hand', i)], hx, mcp) : CURL, mcp));
-    /* đốt ngón mặc định đi cứng theo xương ngón chung / bàn tay (hành vi cũ) */
-    for (let f = 0; f < 5; f++) for (let k = 1; k <= 3; k++) out[BI(FINGB[f] + k + (i ? 'R' : 'L'))].copy(out[LB(f < 4 ? 'fing' : 'hand', i)]);
+    /* có tay cầm: gập từng đốt; không thì đi cứng theo xương ngón chung / bàn tay (hành vi cũ) */
+    const GL = hold && gripLocal(i, hold, out[LB('hand', i)]);
+    if (GL) out[LB('fing', i)].multiplyMatrices(out[LB('hand', i)], GL.mid1);
+    for (let f = 0; f < 5; f++) for (let k = 1; k <= 3; k++) { const o = out[BI(FINGB[f] + k + (i ? 'R' : 'L'))]; if (GL) o.multiplyMatrices(out[LB('hand', i)], GL[FINGB[f] + k]); else o.copy(out[LB(f < 4 ? 'fing' : 'hand', i)]); }
     const th = N(J.kn[i].clone().sub(J.hp[i])), sn = N(J.an[i].clone().sub(J.kn[i]));
     const k = hingeOf(th, sn, R.k0, R.th0[i], qt);
     set(LB('th', i), armFrame(J.hp[i], th, k));
@@ -1127,6 +1176,20 @@ function init() {
   const FA_ = id => { const F = API.figs[id]; return F && F.r && F.g && F.g.anat ? F : null; };
   API.isAnat = id => !!FA_(id);
   API._d = () => AN.d;
+  /* cho test: độ gập ngón (tổng 3 đốt, độ), độ lún đốt ngón vào tay cầm và khe đầu ngón cái (đơn vị cảnh) của 2 tay */
+  API.gripAngles = (id, k) => {
+    if (!AN.d) return null;
+    const J = POSE[CFG[id].pose](k), m = ANAT_BONES.map(() => new THREE.Matrix4()); poseBones(J, m); if (!J.hold) return [];
+    const fj = AN.d.m.joints.fj;
+    return [0, 1].map(i => {
+      const H = J.hold[i], S = i ? 'R' : 'L', ax = N(H.ax.clone()), hand = m[LB('hand', i)];
+      const d = p => { const w = p.clone().sub(H.c); return w.addScaledVector(ax, -w.dot(ax)).length() - H.r; };
+      const at = (f, j, b) => V(...fj[f][i][j]).applyMatrix4(m[BI(f + b + S)]);
+      let pen = 0; ['idx', 'mid', 'rng', 'lit'].forEach(f => [1, 2, 3].forEach(b => { pen = Math.max(pen, FING_T - d(at(f, b, b))); }));
+      const e = new THREE.Quaternion(), e2 = e.clone(), t = V(), sc = V(); hand.decompose(t, e, sc); m[BI('mid3' + S)].decompose(t, e2, sc);
+      return { fold: e.angleTo(e2) * 180 / Math.PI, pen, thumb: d(at('pol', 3, 3)) };
+    });
+  };
   API._pose = (id, k) => poseBones(POSE[CFG[id].pose](k), ANAT_BONES.map(() => new THREE.Matrix4()));
   API._skin = skinV;
   /* đặt pha động tác (0 = đầu, 1 = cuối) khi đang tạm dừng — dùng cho test/ảnh kiểm tra */

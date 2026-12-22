@@ -215,12 +215,12 @@ test('26: bóng đổ trên người (chỉ hình chính), bóng khe, sắc đ�
   expect(errs).toEqual([]);
 });
 
-test('K2: có xương 3 đốt cho mỗi ngón + ngón cái, mặc định đi cứng theo bàn tay như cũ', async ({ page }) => {
+test('K2: có xương 3 đốt cho mỗi ngón + ngón cái; bài không khai báo tay cầm (J.hold) thì đi cứng theo bàn tay', async ({ page }) => {
   const { gl } = await open(page);
   test.skip(!gl, 'không có WebGL');
   await show(page, SAMPLES[0]);
   const r = await page.evaluate(() => {
-    const d = window.MFT.fig3d._d(), B = d.m.bones, N = ['idx', 'mid', 'rng', 'lit', 'pol'], w = {}; const M = window.MFT.fig3d._pose('nguc|b', 1);
+    const d = window.MFT.fig3d._d(), B = d.m.bones, N = ['idx', 'mid', 'rng', 'lit', 'pol'], w = {}; const M = window.MFT.fig3d._pose('vai|b', 1);
     for (let i = 0; i < d.nv; i++) for (let k = 0; k < 4; k++) if (d.sw[i * 4 + k] > 60) w[B[d.si[i * 4 + k]]] = (w[B[d.si[i * 4 + k]]] || 0) + 1;
     const o = []; let diff = 0; for (const f of N) for (const k of [1, 2, 3]) for (const s of ['L', 'R']) { o.push(w[f + k + s] || 0); const a = M[B.indexOf(f + k + s)].elements, b = M[B.indexOf((f === 'pol' ? 'hand' : 'fing') + s)].elements; diff = Math.max(diff, ...a.map((v, j) => Math.abs(v - b[j]))); }
     return { min: Math.min(...o), diff, fj: N.every(f => d.m.joints.fj[f].length === 2 && d.m.joints.fj[f][0].length === 4) };
