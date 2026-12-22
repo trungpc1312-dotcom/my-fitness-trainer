@@ -41,12 +41,25 @@ function torso(lean, lying) {
   if (lying) return { u: V(0, 0, -1), fw: V(0, 1, 0) };
   const r = rad(lean); return { u: V(0, Math.cos(r), Math.sin(r)), fw: V(0, -Math.sin(r), Math.cos(r)) };
 }
+/* ---- cột sống gập (tuỳ chọn) ----
+   J.spine = góc gập (rad, > 0: cuộn trước). J.pc/u/fw khi đó là khung XƯƠNG CHẬU; phần thân trên cuộn dần qua SPN.n đốt
+   giữa cạp quần và chân ngực (cao độ lúc nghỉ y0–y1, mét). J.ch = { pc, u, fw } = khung lồng ngực (pc: chỗ tâm hông sẽ nằm
+   nếu thân cứng theo ngực) — dùng cho vai, đầu, tay. Không khai báo J.spine thì J.ch là chính khung thân, mọi thứ như cũ. */
+const SPN = { n: 5, y0: .985, y1: 1.29, z: -.03, pc: [.876, -.022] };
+const spnY = j => SPN.y0 + (SPN.y1 - SPN.y0) * (j - .5) / SPN.n; /* khớp giữa đốt j-1 và j (j = 1..n) */
+function chestFrame(J) {
+  const { pc, u, fw, spine } = J; if (!spine) return { pc, u, fw };
+  const a = spine / SPN.n, c = Math.cos(a), s = Math.sin(a), cz = (SPN.z - SPN.pc[1]) * S3; let x = 0, y = 0;
+  for (let j = SPN.n; j; j--) { const cy = (spnY(j) - SPN.pc[0]) * S3, p = x - cy, q = y - cz; x = cy + p * c - q * s; y = cz + p * s + q * c; }
+  return { pc: P(pc, u, x, fw, y), u: P(V(), u, Math.cos(spine), fw, Math.sin(spine)), fw: P(V(), fw, Math.cos(spine), u, -Math.sin(spine)) };
+}
 /* Thân + chân chung cho mọi bài. pc = tâm hai khớp hông. */
 function body(J, legs) {
   const { pc, u, fw } = J; J.lf = N(u.clone().cross(fw));
-  J.sh = [1, -1].map(s => P(pc, u, BODY.sh.u, J.lf, BODY.sh.lf * s));
+  const C = J.ch = chestFrame(J);
+  J.sh = [1, -1].map(s => P(C.pc, C.u, BODY.sh.u, J.lf, BODY.sh.lf * s));
   J.hp = [1, -1].map(s => P(pc, J.lf, BODY.hip * s));
-  J.head = P(pc, u, BODY.head.u, fw, J.hfw == null ? BODY.head.fw : J.hfw);
+  J.head = P(C.pc, C.u, BODY.head.u, C.fw, J.hfw == null ? BODY.head.fw : J.hfw);
   J.kn = []; J.an = []; J.ferr = 0;
   legs.an.forEach((t, i) => { const r = ik2(J.hp[i], t, LEN.th, LEN.sn, legs.pole[i]); J.kn[i] = r.mid; J.an[i] = r.end; J.ferr = Math.max(J.ferr, r.err, Math.abs(r.end.y - ANK)); });
   J.foot = legs.foot;
@@ -144,6 +157,7 @@ const CFG = {
    - cfg:  { 'view|id': {...} } (giống CFG; cfg.eq có thể gồm tên dụng cụ mới)
    - eq:   { tên: (ctx) => ({ update(J) {} } | void) }  ctx = { scene, G, eqm, cfg, THREE, H }
    H = trợ giúp dùng chung (V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, HOLD, ANK, BENCH).
+   body({ pc, u, fw, spine }) (tuỳ chọn): spine = góc cuộn cột sống (rad) → J.ch là khung lồng ngực; J.chin = góc thu cằm (rad).
    J.hold[i] = { c, ax, r } (tuỳ chọn): bàn tay ôm tay cầm tâm c, trục ax, bán kính r — tư thế đặt cổ tay sao cho c cách mặt lòng bàn tay r. */
 const EQX = {};
 const H3 = { THREE, V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, HOLD, ANK, BENCH, POSE, CFG };
@@ -338,10 +352,11 @@ function build(cfg) {
   }
 
   function update(J) {
-    const { pc, u, fw, lf } = J;
     if (!grp.visible) return eqUpdate(J);
-    placeE(B.pelvis, P(pc, u, U(-1)), lf, u, fw, [12.6, 9, 9.5]);
-    placeE(B.abd, P(pc, u, U(12.5)), lf, u, fw, [12.4, 11, 8.3]);
+    const { lf } = J;
+    placeE(B.pelvis, P(J.pc, J.u, U(-1)), lf, J.u, J.fw, [12.6, 9, 9.5]);
+    const { pc, u, fw } = J.ch || J, um = N(P(V(), u, 1, J.u, 1)), mid = lerpV(P(J.pc, J.u, U(12.5)), P(pc, u, U(12.5)), .5);
+    placeE(B.abd, mid, lf, um, N(lf.clone().cross(um)), [12.4, 11, 8.3]);
     placeE(B.chest, P(pc, u, U(25.5)), lf, u, fw, [17.5, 12.5, 10]);
     placeSeg(B.neck, P(pc, u, U(35)), J.head);
     placeE(B.head, J.head, lf, u, fw, [7.8, 9, 8.6]);
@@ -366,10 +381,10 @@ function build(cfg) {
       placeE(B.lats[i], P(pc, u, U(18.5), fw, -5.6, lf, 10 * s), ...tilt(.55, N(P(u, lf, .38 * s))), [4.6, 13.5, 3.2]);
       placeE(B.scap[i], P(pc, u, U(26), fw, -7.6, lf, 8.2 * s), ...tilt(.35, u), [5, 5.5, 2.4]);
       /* mông lớn thấp, rộng; mông nhỡ ở hông trên-ngoài */
-      placeE(B.glute[i], P(pc, u, U(-4), fw, -5.2, lf, 5.4 * s), ...tilt(.25, N(P(u, lf, -.12 * s))), [7.4, 8.4, 4.6]);
-      placeE(B.gmed[i], P(pc, u, U(1.5), fw, -3, lf, 9.3 * s), ...tilt(.7, u), [4.4, 4.4, 3.2]);
+      placeE(B.glute[i], P(J.pc, J.u, U(-4), J.fw, -5.2, lf, 5.4 * s), ...tilt(.25, N(P(u, lf, -.12 * s))), [7.4, 8.4, 4.6]);
+      placeE(B.gmed[i], P(J.pc, J.u, U(1.5), J.fw, -3, lf, 9.3 * s), ...tilt(.7, u), [4.4, 4.4, 3.2]);
       /* cơ dựng sống: 2 cột sát cột sống từ xương cùng lên lưng giữa, có rãnh ở giữa */
-      placeE(B.lowb[i], P(pc, u, U(6.5), fw, -7, lf, 2.9 * s), lf, u, fw, [2.8, 12.5, 2.7]);
+      placeE(B.lowb[i], P(J.pc, J.u, U(6.5), J.fw, -7, lf, 2.9 * s), lf, u, fw, [2.8, 12.5, 2.7]);
       placeSeg(B.ua[i], J.sh[i], J.el[i]); placeSeg(B.fa[i], J.el[i], J.wr[i]);
       const fa = N(J.wr[i].clone().sub(J.el[i]));
       placeE(B.hand[i], P(J.wr[i], fa, 3), ...limbFrame(J.wr[i], P(J.wr[i], fa, 1), fw), [3.3, 3.6, 2.6]);
@@ -450,7 +465,9 @@ const BI = name => ANAT_BONES.indexOf(name);
 const FINGB = ['idx', 'mid', 'rng', 'lit', 'pol'];
 const ANAT_BONES = ['torso', 'head', ...['L', 'R'].flatMap(s => ['ua', 'fa', 'faA', 'faB', 'hand', 'fing', 'th', 'sn', 'foot'].map(b => b + s)),
   ...['shH', 'hipH', 'knH', 'elH'].flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR',
-  ...FINGB.flatMap(f => [1, 2, 3].flatMap(k => [f + k + 'L', f + k + 'R']))];
+  ...FINGB.flatMap(f => [1, 2, 3].flatMap(k => [f + k + 'L', f + k + 'R'])),
+  ...Array.from({ length: SPN.n }, (_, k) => 'spn' + (k + 1))]; /* đốt sống (thêm lúc chạy, không có trong tệp dữ liệu): spnN = lồng ngực */
+const SP1 = ANAT_BONES.length - SPN.n, CHEST = ANAT_BONES.length - 1;
 /* xương nửa góc: [tên, xương gần, xương xa, khớp (khoá trong joints / J)] */
 const HELPERS = [['shH', 'clav', 'ua', 'sh', 'sh'], ['hipH', 'torso', 'th', 'hip', 'hp'], ['knH', 'th', 'sn', 'kn', 'kn'], ['elH', 'ua', 'fa', 'el', 'el']];
 const LB = (b, i) => BI(b + (i ? 'R' : 'L'));
@@ -462,6 +479,19 @@ function parseAnat(m, buf) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(buf, m.off.nrm, nv * 4), 4), 3, 0, true));
   const si = new Uint8Array(buf, m.off.si, nv * 4), sw = new Uint8Array(buf, m.off.sw, nv * 4);
+  /* chia trọng số 'torso' theo cao độ lúc nghỉ: chậu → spn1…spnN, mỗi đỉnh hai đốt kề nhau. Tổng trọng số giữ nguyên, các đốt trùng
+     ma trận với chậu khi J.spine không khai báo nên hình không đổi. Đỉnh đã đủ 4 xương thì theo đốt gần nhất. */
+  for (let i = 0; i < nv; i++) {
+    const t = Math.max(0, Math.min(1, (pos[i * 3 + 1] - SPN.y0) / (SPN.y1 - SPN.y0))) * SPN.n; if (!t) continue;
+    for (let k = 0; k < 4; k++) {
+      if (si[i * 4 + k] !== 0 || !sw[i * 4 + k]) continue;
+      const a = Math.min(SPN.n - 1, Math.floor(t)), b = Math.round((t - a) * sw[i * 4 + k]), at = q => q ? SP1 + q - 1 : 0;
+      let e = -1; for (let q = 0; q < 4; q++) if (!sw[i * 4 + q]) e = q;
+      if (e >= 0 && b && b < sw[i * 4 + k]) { si[i * 4 + e] = at(a + 1); sw[i * 4 + e] = b; si[i * 4 + k] = at(a); sw[i * 4 + k] -= b; }
+      else si[i * 4 + k] = at(t - a < .5 ? a : a + 1);
+      break;
+    }
+  }
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
   const idx = new Uint16Array(buf, m.off.idx, m.ni);
@@ -476,7 +506,7 @@ function parseAnat(m, buf) {
   { const ib = new THREE.InterleavedBuffer(aux2, 4); geo.setAttribute('ln', new THREE.InterleavedBufferAttribute(ib, 1, 0, true)); geo.setAttribute('arm', new THREE.InterleavedBufferAttribute(ib, 1, 3, true)); }
   const layers = {}; (m.layers || []).forEach((L, j) => { layers[L.name] = L; geo.addGroup(L.start, L.count, j); });
   const base = new Uint16Array(buf, m.off.base, layers.shorts ? layers.shorts.nv : 0);
-  if (m.bones.join() !== ANAT_BONES.join()) throw new Error('bones');
+  if (m.bones.join() !== ANAT_BONES.slice(0, SP1).join()) throw new Error('bones');
   /* khung nghỉ của từng xương (mét) */
   const J = m.joints, v = a => V(a[0], a[1], a[2]);
   const R = { ua0: [], fa0: [], h0: [], th0: [], k0: X.clone(), mcp: [], palm: [], grip: [] };
@@ -527,7 +557,7 @@ function parseAnat(m, buf) {
   const footV = [], torsoV = [];
   const fo = [LB('foot', 0), LB('foot', 1)];
   for (let i = 0; i < nv; i++) {
-    for (let k = 0; k < 4; k++) { if (fo.includes(si[i * 4 + k]) && sw[i * 4 + k] > 128) footV.push(i); if ((si[i * 4 + k] === 0 && pos[i * 3 + 1] < 1.32 || si[i * 4 + k] === 1) && sw[i * 4 + k] > 200) torsoV.push(i); }
+    for (let k = 0; k < 4; k++) { if (fo.includes(si[i * 4 + k]) && sw[i * 4 + k] > 128) footV.push(i); if (((si[i * 4 + k] === 0 || si[i * 4 + k] >= SP1) && pos[i * 3 + 1] < 1.32 || si[i * 4 + k] === 1) && sw[i * 4 + k] > 200) torsoV.push(i); }
   }
   const groups = m.groups;
   const present = [...new Set(gid)].filter(g => g < 255).map(g => groups[g].k);
@@ -643,25 +673,33 @@ function gripLocal(i, hold, Mh) {
 }
 function poseBones(J, out) {
   const R = AN.d.R, set = (i, F) => out[i].multiplyMatrices(F, R.inv[i]);
-  const tor = basis(J.pc, J.lf, J.u, J.fw), qt = new THREE.Quaternion().setFromRotationMatrix(tor);
+  const tor = basis(J.pc, J.lf, J.u, J.fw), qt = new THREE.Quaternion().setFromRotationMatrix(tor), C = J.ch || J;
   set(0, tor);
+  /* đốt sống: mỗi đốt = đốt dưới × quay spine/n quanh khớp giữa hai đốt (không gian nghỉ, trục X) */
+  for (let j = 1; j <= SPN.n; j++) {
+    const M = out[SP1 + j - 1].copy(j > 1 ? out[SP1 + j - 2] : out[0]);
+    if (J.spine) M.multiply(_ht.makeTranslation(0, spnY(j), SPN.z)).multiply(_hm.makeRotationX(J.spine / SPN.n)).multiply(_ht.makeTranslation(0, -spnY(j), -SPN.z));
+  }
+  const qc = J.spine ? new THREE.Quaternion().setFromRotationMatrix(basis(C.pc, J.lf, C.u, C.fw)) : qt;
   /* đầu giữ hướng nhìn gần thẳng khi thân nghiêng trước (đứng); nằm thì đầu theo thân */
   /* chuyển mượt theo độ dựng thân (tránh đầu giật khi thân đi qua ngưỡng); J.headFollow: đầu luôn theo thân */
-  const wy = J.headFollow ? 0 : Math.max(0, Math.min(1, (J.u.y - .1) / .4)), lean = wy * wy * (3 - 2 * wy) * Math.atan2(J.u.z, Math.max(1e-3, J.u.y)), qh = _q.setFromAxisAngle(J.lf, -.65 * lean);
-  set(1, basis(J.head, J.lf.clone().applyQuaternion(qh), J.u.clone().applyQuaternion(qh), J.fw.clone().applyQuaternion(qh)));
+  const wy = J.headFollow ? 0 : Math.max(0, Math.min(1, (C.u.y - .1) / .4)), lean = wy * wy * (3 - 2 * wy) * Math.atan2(C.u.z, Math.max(1e-3, C.u.y)), qh = _q.setFromAxisAngle(J.lf, -.65 * lean + (J.chin || 0));
+  /* thu cằm: đầu xoay quanh giữa cổ */
+  let hc = J.head; if (J.chin) { const nk = P(C.pc, C.u, 52, C.fw, -1); hc = J.head.clone().sub(nk).applyAxisAngle(J.lf, J.chin).add(nk); }
+  set(1, basis(hc, J.lf.clone().applyQuaternion(qh), C.u.clone().applyQuaternion(qh), C.fw.clone().applyQuaternion(qh)));
   for (let i = 0; i < 2; i++) {
     /* đai vai nâng theo độ dang/gập của cánh tay (nhịp vai–cánh tay ~1/4 góc vượt 30°), xoay quanh khớp ức-đòn */
-    const ua0 = N(J.el[i].clone().sub(J.sh[i])), elev = Math.acos(Math.max(-1, Math.min(1, -ua0.dot(J.u))));
+    const ua0 = N(J.el[i].clone().sub(J.sh[i])), elev = Math.acos(Math.max(-1, Math.min(1, -ua0.dot(C.u))));
     const e = Math.max(0, elev - rad(30)) * .25 * (i ? -1 : 1);
-    const scp = R.scj[i].clone().applyMatrix4(out[0]);
+    const scp = R.scj[i].clone().applyMatrix4(out[CHEST]);
     const CL = out[LB('clav', i)];
-    CL.makeTranslation(scp.x, scp.y, scp.z).multiply(_ht.makeRotationAxis(J.fw, e)).multiply(_hm.makeTranslation(-scp.x, -scp.y, -scp.z)).multiply(out[0]);
+    CL.makeTranslation(scp.x, scp.y, scp.z).multiply(_ht.makeRotationAxis(C.fw, e)).multiply(_hm.makeTranslation(-scp.x, -scp.y, -scp.z)).multiply(out[CHEST]);
     const sh = R.sh[i].clone().applyMatrix4(CL);
     /* khớp vai dời theo đai vai → giải lại IK tay để cổ tay vẫn ở chỗ cầm */
     const dir = N(J.wr[i].clone().sub(J.sh[i])), pole = J.el[i].clone().sub(J.sh[i]); pole.addScaledVector(dir, -pole.dot(dir));
     const ik = ik2(sh, J.wr[i], LEN.ua, LEN.fa, pole), el = ik.mid, wr = ik.end;
     const ua = N(el.clone().sub(sh)), fa = N(wr.clone().sub(el));
-    const h = hingeOf(ua, fa, R.h0[i], R.ua0[i], qt);
+    const h = hingeOf(ua, fa, R.h0[i], R.ua0[i], qc);
     set(LB('ua', i), armFrame(sh, ua, h));
     _ex[i] = DELT.k * sstep(rad(20), rad(90), elev);
     const FA = armFrame(el, fa, h);
