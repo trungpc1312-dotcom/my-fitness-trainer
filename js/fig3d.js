@@ -877,6 +877,9 @@ function skinMat(name) {
   m.customProgramCacheKey = () => 'mft3-' + name;
   return m;
 }
+/* three r170: lượt shadow map đánh dấu xương + thuộc tính lưới "đã cập nhật" cho số khung KẾ TIẾP, nên lần vẽ ngay sau đó bỏ qua
+   cập nhật (thân chậm một khung so với dụng cụ, đổi màu không lên). Tăng số khung trước mỗi lần vẽ để luôn cập nhật. */
+const tick = r => { r.info.render.frame++; };
 /* vẽ một lượt "mã nhóm" (mỗi nhóm cơ một màu) ra render target, có che khuất bởi dụng cụ */
 function idPass(F, sc) {
   const g = F.g, A = g.anat, r = F.r;
@@ -885,16 +888,11 @@ function idPass(F, sc) {
   const swaps = [];
   g.scene.traverse(o => { if (o.isMesh && o !== A.mesh) { swaps.push([o, o.material, o.visible]); if (o === g.floor || o === g.shadow || (o.material.transparent && o.material.opacity < .9)) o.visible = false; o.material = A.black; } });
   A.mesh.geometry.setAttribute('color', A.idc); A.mesh.material = A.idMat;
-  /* lượt này không vẽ lại bóng; lần đầu dùng chương trình shader mới có thể chưa vẽ (biên dịch song song) → vẽ lại tối đa 3 lần nếu rỗng */
-  const su = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false;
+  /* lượt này không vẽ lại bóng; tick(): xem chú thích ở hàm */
+  const su = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; tick(r);
   const buf = new Uint8Array(w * h * 4);
-  for (let tr = 0; tr < 3; tr++) {
-    if (tr) r.resetState();
-    r.setRenderTarget(A.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(g.scene, g.cam);
-    r.readRenderTargetPixels(A.rt, 0, 0, w, h, buf);
-    let any = false; for (let i = 0; i < buf.length; i += 4) if (buf[i]) { any = true; break; }
-    if (any) break;
-  }
+  r.setRenderTarget(A.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(g.scene, g.cam);
+  r.readRenderTargetPixels(A.rt, 0, 0, w, h, buf); tick(r);
   r.shadowMap.needsUpdate = su;
   r.setRenderTarget(null);
   A.mesh.geometry.setAttribute('color', A.col); A.mesh.material = A.mat;
@@ -1032,7 +1030,7 @@ function init() {
     resize(F);
     F.g.update(POSE[F.cfg.pose](k));
     orbit(F);
-    shadows(F);
+    shadows(F); tick(F.r);
     F.r.render(F.g.scene, F.g.cam);
     F.ms += performance.now() - t0; F.frames++;
     F.fig.dataset.k = k.toFixed(3);
@@ -1042,9 +1040,9 @@ function init() {
     const A = F.g.anat; if (!A) return;
     const on = F.main !== false;
     if (!F.r.shadowMap.enabled) { F.r.shadowMap.enabled = true; F.r.shadowMap.type = THREE.PCFShadowMap; F.r.shadowMap.autoUpdate = false; }
-    /* hình chính: vẽ lại bóng cách một khung (~15 lần/giây) khi đang chạy, ngay khi đổi góc/pha tay */
+    /* hình chính: vẽ lại bóng mỗi 3 khung (~10 lần/giây) khi đang chạy, ngay khi đổi góc/pha tay */
     F.shN = (F.shN || 0) + 1;
-    F.r.shadowMap.needsUpdate = on && (F.shN % 2 === 1 || !F.shOn);
+    F.r.shadowMap.needsUpdate = on && (F.shN % 3 === 1 || !F.shOn);
     F.shOn = on;
     A.mat.forEach(m => { m.userData.u.uShadow.value = on ? 1 : 0; });
   }
@@ -1177,7 +1175,7 @@ function init() {
     const F = FA_(id); if (!F) return null;
     flush(F); const g = F.g, r = F.r, w = Math.max(1, Math.round(F.w / 2)), h = Math.max(1, Math.round(F.h / 2));
     const rt = new THREE.WebGLRenderTarget(w, h); rt.texture.colorSpace = THREE.SRGBColorSpace;
-    r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(g.scene, g.cam); r.resetState(); r.setRenderTarget(rt); r.clear(); r.render(g.scene, g.cam);
+    tick(r); r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(g.scene, g.cam);
     const buf = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, buf); r.setRenderTarget(null); rt.dispose(); F.dirty = true;
     const ip = idPass(F, .5); let red = 0, body = 0;
     for (let i = 0; i < w * h; i++) {

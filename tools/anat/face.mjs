@@ -399,7 +399,7 @@ export function hairLocks(hair, M, hl) {
     const jit = (rnd() - .5) * .7, L = (0.017 + 0.017 * topw + 0.008 * fr) * (.8 + .4 * rnd()), w0 = 0.0036 + 0.0022 * rnd(), lift = 0.0012 + (0.0022 + 0.0045 * fr) * topw * (.5 + rnd());
     /* đỉnh: vuốt sang phải người + ra sau; quanh đỉnh: toả xuống */
     let d = [(-.75 + jit) * topw + (1 - topw) * out[0] / lo * .3, -(1 - topw), (-.55 - .4 * jit) * topw + (1 - topw) * (out[2] / lo * .3 - .45)];
-    let p = s0.p, n = s0.n; const N = 6, base = pos.length / 3, tone = rnd();
+    let p = s0.p, n = s0.n; const N = 4, base = pos.length / 3, tone = rnd();
     for (let k = 0; k <= N; k++) {
       const t = k / N, dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; let T = d.map((v, c) => v - dn * n[c]); const lt = len(...T) || 1; T = T.map(v => v / lt);
       const B = [n[1] * T[2] - n[2] * T[1], n[2] * T[0] - n[0] * T[2], n[0] * T[1] - n[1] * T[0]], w = w0 * Math.sin(Math.PI * Math.min(1, (s0.edge ? .3 : .18) + (s0.edge ? .7 : .82) * t)) ** .8 + (k === N ? 0 : 0.0003);

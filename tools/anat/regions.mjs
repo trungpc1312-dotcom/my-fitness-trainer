@@ -81,26 +81,6 @@ export function smoothRegions(G, A, pos, { its = 40, maxD = 0.03, bias = {} } = 
   return { ...boundaryDist(G, A, pos, cut, maxD), Phi };
 }
 
-/* khoảng cách có dấu tới một đường ranh trong cùng một nhóm (hai phần 0/1 trong mask): dương phía 0, âm phía 1.
-   Nhãn được loang ra ngoài mask (đỉnh gần nhất) để viền ngoài của nhóm không thành biên giả. part được sửa tại chỗ. */
-export function signedSplit(part, A, pos, mask, maxD = 0.025) {
-  const n = part.length, G = new Uint8Array(n).fill(255);
-  let q = []; for (let i = 0; i < n; i++) if (mask[i]) { G[i] = part[i]; q.push(i); }
-  while (q.length) { const nq = []; for (const i of q) for (let j = A.off[i]; j < A.off[i + 1]; j++) { const k = A.nb[j]; if (G[k] === 255) { G[k] = G[i]; nq.push(k); } } q = nq; }
-  for (let i = 0; i < n; i++) if (G[i] === 255) G[i] = 0;
-  const r = smoothRegions(G, A, pos, { its: 30, maxD });
-  const s = new Float32Array(n);
-  for (let i = 0; i < n; i++) { if (!mask[i]) continue; part[i] = G[i]; s[i] = G[i] === 0 ? r.D[i] : -r.D[i]; }
-  return s;
-}
-
-/* thớ cơ ngực lớn hình quạt: góc quanh điểm hội tụ (nách – đầu xương cánh tay), nhìn trên mặt phẳng trán,
-   nhân bán kính tham chiếu → độ dài cung (m). Bó đòn lệch nửa vân để hai bó tách nhau. */
-export function fanFiber(p, ins, R0, phase = 0) {
-  const s = p[0] >= 0 ? 0 : 1, I = ins[s];
-  const th = Math.atan2(p[1] - I[1], Math.abs(I[0]) - Math.abs(p[0]) + 0.012 * (p[2] - I[2]));
-  return th * R0 + phase;
-}
 /* 4 nhãn mạnh nhất + giá trị chỉ thị đã khuếch tán của mỗi đỉnh (biên tô màu lấy từ hiệu các hàm trơn này) */
 export function top4(Phi, n) {
   const lab = new Uint8Array(n * 4), val = new Uint8Array(n * 4), E = [...Phi.entries()];

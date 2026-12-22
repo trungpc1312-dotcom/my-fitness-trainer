@@ -20,7 +20,7 @@ import { weld, subdivide, normals, adjacency, boundary, smoothField, taubin, Tri
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'vendor/anat');
-const SKIN_TRIS = Number(process.env.ANAT_SKIN || 58000), SHORTS_TRIS = 9000;
+const SKIN_TRIS = Number(process.env.ANAT_SKIN || 55000), SHORTS_TRIS = 9000;
 const NB = BONES.length;
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a);
@@ -307,7 +307,7 @@ smoothField(W, NB, A, 3, .5);
 }
 /* hõm nách: làm mượt mạnh trọng số trong vùng vòm nách để da giãn đều trên vùng rộng (không dồn vào một dải) */
 {
-  const mask = new Float32Array(nv), R = 0.14, IT = 130;
+  const mask = new Float32Array(nv), R = 0.14, IT = 118;
   for (let i = 0; i < nv; i++) {
     const [x, y, z] = v3(S.pos, i), s = sideOf(x), c = [J.sh[s][0] * 1.02, J.sh[s][1] - 0.13, J.sh[s][2] - 0.02];
     mask[i] = 1 - ss(R * 0.5, R, Math.hypot(x - c[0], (y - c[1]) * 0.7, z - c[2]));
@@ -341,19 +341,6 @@ function majority(G, Ad, n, its) {
     }
     G.set(H);
   }
-}
-/* độ gần biên cơ (1 ở đường ranh giữa hai cơ, giảm dần trong ~1 cm): dùng vẽ rãnh + khối cơ */
-function edgeField(G, Ad, n, pos) {
-  const E = new Float32Array(n);
-  for (let i = 0; i < n; i++) for (let j = Ad.off[i]; j < Ad.off[i + 1]; j++) if (G[Ad.nb[j]] !== G[i]) { E[i] = 1; break; }
-  /* khoảng cách trắc địa xấp xỉ (Dijkstra đơn giản trên cạnh) tới biên */
-  const D = new Float32Array(n).fill(1e9), q = []; for (let i = 0; i < n; i++) if (E[i]) { D[i] = 0; q.push(i); }
-  for (let it = 0; it < 30 && q.length; it++) {
-    const nq = [];
-    for (const i of q) for (let j = Ad.off[i]; j < Ad.off[i + 1]; j++) { const k = Ad.nb[j], d = D[i] + Math.hypot(pos[i * 3] - pos[k * 3], pos[i * 3 + 1] - pos[k * 3 + 1], pos[i * 3 + 2] - pos[k * 3 + 2]); if (d < D[k] && d < 0.03) { D[k] = d; nq.push(k); } }
-    q.length = 0; q.push(...new Set(nq));
-  }
-  return Float32Array.from(D, d => 1 - ss(0, 0.022, d));
 }
 majority(GID, A, nv, 3);
 /* ---------- 3b. biên vùng cơ mượt (mục K5): đường biên trơn + khoảng cách tới biên, nhãn bên kia biên ---------- */
@@ -604,7 +591,7 @@ function simp(pos, idx, target, flags) {
 /* đầu (mặt) giữ nhiều chi tiết hơn thân: giảm riêng hai phần, khoá mép chung */
 const HEADY = 1.486, isHead = t => S.pos[keepTri[t] * 3 + 1] + S.pos[keepTri[t + 1] * 3 + 1] + S.pos[keepTri[t + 2] * 3 + 1] > 3 * HEADY;
 const hT = [], bT = []; for (let t = 0; t < keepTri.length; t += 3) (isHead(t) ? hT : bT).push(keepTri[t], keepTri[t + 1], keepTri[t + 2]);
-const HEAD_TRIS = 19000;
+const HEAD_TRIS = 17000;
 /* pháp tuyến lấy từ lưới mịn trước khi giảm chi tiết (mặt và thân không gãy khúc); đầu (lưới dựng từ trường khoảng cách) làm mượt thêm */
 SN = normals(S.pos, S.idx);
 smoothField(SN, 3, A, 2, .5, HM);
@@ -616,12 +603,12 @@ const headIdx = (() => {
   const [o] = MS.simplifyWithAttributes(Uint32Array.from(hT), S.pos, 3, at, 6, [0.4, 0.4, 0.4, 1.2, 1.2, 0.5], null, HEAD_TRIS * 3, 0.05, ['LockBorder']);
   return o;
 })();
-/* thân: giữ đỉnh quanh biên vùng cơ (khoảng cách tới biên bão hoà ở 1,2 cm → bộ giảm chi tiết giữ tam giác nhỏ dọc biên, mép tô trơn) */
+/* thân: giữ pháp tuyến + đỉnh quanh biên nhóm cơ (da giãn đều, biên màu trơn) */
+const AW = [0.06, 0.6, 0.05];
 const bodyIdx = (() => {
   const at = new Float32Array(nv * 5);
-  for (let i = 0; i < nv; i++) { at[i * 5] = SN[i * 3]; at[i * 5 + 1] = SN[i * 3 + 1]; at[i * 5 + 2] = SN[i * 3 + 2]; at[i * 5 + 3] = Math.min(1, RD[i] / 0.008); at[i * 5 + 4] = AO[i]; }
-  const [o] = MS.simplifyWithAttributes(Uint32Array.from(bT), S.pos, 3, at, 5, [0.25, 0.25, 0.25, 2.5, 0.3], null, (SKIN_TRIS - HEAD_TRIS) * 3, 0.05, ['LockBorder']);
-  return o;
+  for (let i = 0; i < nv; i++) { for (let c = 0; c < 3; c++) at[i * 5 + c] = SN[i * 3 + c]; at[i * 5 + 3] = Math.min(1, RD[i] / 0.008); at[i * 5 + 4] = AO[i]; }
+  return MS.simplifyWithAttributes(Uint32Array.from(bT), S.pos, 3, at, 5, [AW[0], AW[0], AW[0], AW[1], AW[2]], null, (SKIN_TRIS - HEAD_TRIS) * 3, 0.05, ['LockBorder'])[0];
 })();
 const skinIdx = Uint32Array.from([...headIdx, ...bodyIdx]);
 /* aux: [môi, khoảng cách tới biên vùng cơ (0,1 mm), tóc vẽ trên da, bóng khe]; aux2: [ranh bó đòn/ức có dấu (128 ± 0,2 mm), ửng hồng, lòng bàn tay/chân, đường may quần] */
@@ -632,8 +619,7 @@ for (let i = 0; i < nv; i++) {
   AUX2[i * 4] = 255; AUX2[i * 4 + 3] = Math.round(ARM[i] * 255); AUX2[i * 4 + 1] = Math.round(Math.min(1, BLUSH[i]) * 255); AUX2[i * 4 + 2] = Math.round(Math.min(1, PALM[i]) * 255);
 }
 const SK = compact(S.pos, skinIdx, SN, { si: SI, sw: SWf, gid: GID, fib: FIB, aux: AUX, aux2: AUX2, lab4: T4.lab, phi4: T4.val });
-if (process.env.DUMP2) { const sel = m => { const o = []; for (let t = 0; t < m.idx.length; t += 3) if (m.pos[m.idx[t] * 3 + 1] > 1.44) o.push(m.idx[t], m.idx[t + 1], m.idx[t + 2]); return { pos: Array.from(m.pos, v => +v.toFixed(5)), idx: o }; };
-  fs.writeFileSync('/tmp/g/head.json', JSON.stringify({ base: sel({ pos: S.pos, idx: Uint32Array.from(hT) }), head: sel(SK) })); process.exit(0); }
+
 /* quần: giữ nguyên vòng mép + viền gập (không giảm chi tiết, mép gấu trơn) */
 const shIdx = (() => {
   const [o] = MS.simplifyWithAttributes(SH.idx, SH.posP, 3, new Float32Array(0), 0, [], SH.lock, SHORTS_TRIS * 3, 0.02, ['LockBorder']);
@@ -673,7 +659,7 @@ const headW = m => { const n = m.pos.length / 3; m.si = new Uint8Array(n * 4); m
 deco.forEach(headW);
 /* tóc mới: giảm chi tiết */
 const HAIR = (() => {
-  const [o] = MS.simplify(RH.hair.idx, RH.hair.pos, 3, 4500 * 3, 0.004, ['LockBorder']), c = compact(RH.hair.pos, o); c.nrm = normals(c.pos, c.idx); headW(c);
+  const [o] = MS.simplify(RH.hair.idx, RH.hair.pos, 3, 2600 * 3, 0.004, ['LockBorder']), c = compact(RH.hair.pos, o); c.nrm = normals(c.pos, c.idx); headW(c);
   const n = c.pos.length / 3, hc = [0, FM.ey + 0.02, FM.ez - 0.085]; c.fib = new Float32Array(n); c.aux2 = new Uint8Array(n * 4);
   /* tóc nền: vân dọc theo góc phương vị, tông tối hơn lọn */
   for (let i = 0; i < n; i++) { const p = v3(c.pos, i); c.fib[i] = Math.atan2(p[0], -(p[2] - hc[2])) * 0.06 || 1e-4; c.aux2[i * 4] = Math.round(255 * (.25 + .35 * (1 - ss(FM.ey + .03, FM.ey + .08, p[1])))); }
