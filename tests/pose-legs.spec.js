@@ -291,17 +291,25 @@ for (const tab of TABS) test(`${tab}: người và dụng cụ chính nằm tr�
   test.skip(!gl, 'không có WebGL');
   for (const id of ALL.filter(i => i.startsWith(tab + '|'))) {
     await show(page, { tab: id.split('|')[0], id });
-    const w = await page.evaluate(id => {
-      const A = window.MFT.fig3d, F = A.figs[id], d = A._d(), M = window.MFT3D_PULL.ids.includes(id) ? window.MFT3D_PULL : window.MFT3D_LEGS;
-      const V = F.cfg.tgt.constructor, s = F.cfg.side, y0 = s - 28 * Math.sign(s), o = [0, 0, 0]; let worst = { m: 0 };
-      const pts = [0, .25, .5, .75, 1].map(k => { const m = A._pose(id, k), P = []; for (let i = 0; i < d.nv; i += 9) { A._skin(i, m, o); P.push(new V(...o)); } M.main(id, k).forEach(p => P.push(new V(...p))); return [k, P]; });
-      for (const [yaw, pitch] of [[14, 12], [y0, 12], [166, 12], [90, 12], [0, 12], [y0, 78]]) {
-        F.anim = null; F.cam.yaw = yaw; F.cam.pitch = pitch; A.seen(id); /* seen() đặt lại camera theo góc */
-        F.g.cam.updateMatrixWorld(true); F.g.cam.matrixWorldInverse.copy(F.g.cam.matrixWorld).invert();
-        for (const [k, P] of pts) for (const p of P) { const q = p.clone().project(F.g.cam), m = Math.max(Math.abs(q.x), Math.abs(q.y)); if (m > worst.m) worst = { m, yaw, pitch, k, x: +q.x.toFixed(2), y: +q.y.toFixed(2) }; }
-      }
-      return worst;
-    }, id);
+    /* đo bằng camera thật của app: đặt góc, chờ app vẽ xong một khung rồi lấy ma trận chiếu */
+    let w = { m: 0 };
+    const y0 = await page.evaluate(id => { const s = window.MFT.fig3d.figs[id].cfg.side; return s - 28 * Math.sign(s); }, id);
+    for (const [yaw, pitch] of [[14, 12], [y0, 12], [166, 12], [90, 12], [0, 12], [y0, 78]]) {
+      const n = await page.evaluate(([id, y, p]) => { const F = window.MFT.fig3d.figs[id]; F.anim = null; F.cam.yaw = y; F.cam.pitch = p; F.dirty = true; return F.frames; }, [id, yaw, pitch]);
+      await page.waitForFunction(([id, n]) => window.MFT.fig3d.figs[id].frames > n, [id, n]);
+      const r = await page.evaluate(([id, yaw, pitch]) => {
+        const A = window.MFT.fig3d, F = A.figs[id], d = A._d(), M = window.MFT3D_PULL.ids.includes(id) ? window.MFT3D_PULL : window.MFT3D_LEGS;
+        const V = F.cfg.tgt.constructor, o = [0, 0, 0], q = new V(); let worst = { m: 0 };
+        F.g.cam.updateMatrixWorld(true);
+        for (const k of [0, .25, .5, .75, 1]) {
+          const m = A._pose(id, k), put = (x, y, z) => { q.set(x, y, z).project(F.g.cam); const e = Math.max(Math.abs(q.x), Math.abs(q.y)); if (e > worst.m) worst = { m: e, yaw, pitch, k, x: +q.x.toFixed(2), y: +q.y.toFixed(2) }; };
+          for (let i = 0; i < d.nv; i += 9) { A._skin(i, m, o); put(...o); }
+          M.main(id, k).forEach(p => put(...p));
+        }
+        return worst;
+      }, [id, yaw, pitch]);
+      if (r.m > w.m) w = r;
+    }
     expect(w.m, `${id} chạm mép ${JSON.stringify(w)}`).toBeLessThanOrEqual(.92);
     expect(w.m, id + ' người quá nhỏ trong khung').toBeGreaterThan(.75);
   }

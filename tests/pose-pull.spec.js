@@ -100,7 +100,7 @@ test('23: chạm cơ chính của mỗi bài hiện tên + "cơ chính"', async 
     const f = await show(page, s);
     await f.locator('.play').click(); // dừng hình để điểm chạm không trôi theo động tác
     let t = '';
-    for (const [k, v] of [[1, 'b'], [1, 'f'], [1, 's'], [0, 'b'], [0, 'f'], [0, 's']]) {
+    for (const [k, v] of [[1, 'b'], [1, 'f'], [1, 's'], [0, 'b'], [0, 'f'], [0, 's'], [0, 't']]) { /* 't': đẩy vai — mô hình xoay cả da vai theo xương cánh tay nên vai trước lộ rõ nhất từ trên */
       await page.evaluate(([id, k, v]) => { window.MFT.fig3d.phase(id, k); window.MFT.fig3d.setView(id, v); }, [s.id, k, v]);
       await page.waitForTimeout(400);
       const p = await page.evaluate(([id, k]) => window.MFT.fig3d.spot(id, k), [s.id, s.main]);
