@@ -141,3 +141,66 @@ test('squat: cơ chính (đùi trước, mông) hiện đỏ rõ khi nhìn chéo
   }
   expect(errs).toEqual([]);
 });
+
+/* ---------- Mục K (tiêu chí 25–26): cơ ngực hình quạt, bóng, sắc độ da, mặt, quần ---------- */
+test('25: cơ ngực hình quạt — thớ hội tụ về nách, có ranh bó đòn/bó ức, mép vùng tô mượt', async ({ page }) => {
+  const { errs, gl } = await open(page);
+  test.skip(!gl, 'không có WebGL');
+  await show(page, SAMPLES[0]);
+  const r = await page.evaluate(() => {
+    const d = window.MFT.fig3d._d(), gi = d.groups.findIndex(g => g.k === 'chest'), sk = d.layers.skin, fib = d.geo.getAttribute('fib');
+    const P = [], F = []; let split = 0, chest = 0;
+    for (let i = sk.v0; i < sk.v0 + sk.nv; i++) {
+      if (d.gid[i] !== gi) continue; chest++;
+      if (d.aux2[i * 4] !== 255 && Math.abs(d.aux2[i * 4] - 128) <= 10) split++;
+      if (d.pos[i * 3] > 0.02) { P.push([d.pos[i * 3], d.pos[i * 3 + 1]]); F.push(fib.getX(i)); }
+    }
+    /* điểm hội tụ: phần ngoài cùng của vùng ngực (nách) */
+    const xs = P.map(p => p[0]).sort((a, b) => b - a), x0 = xs[Math.floor(xs.length * 0.02)];
+    const ins = P.filter(p => p[0] >= x0).reduce((a, p, _, A) => [a[0] + p[0] / A.length, a[1] + p[1] / A.length], [0, 0]);
+    const ang = P.map(p => Math.atan2(p[1] - ins[1], ins[0] - p[0]));
+    const rank = a => { const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), r = new Array(a.length); o.forEach((e, k) => { r[e[1]] = k; }); return r; };
+    const ra = rank(ang), rf = rank(F), n = ra.length, m = (n - 1) / 2; let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < n; i++) { sxy += (ra[i] - m) * (rf[i] - m); sxx += (ra[i] - m) ** 2; syy += (rf[i] - m) ** 2; }
+    /* mép vùng: đỉnh sát biên ngực có giá trị dốc trung gian (không nhị phân) */
+    const mw = window.MFT.fig3d.figs['nguc|b'].g.anat.mesh.geometry.getAttribute('mw').array; let edge = 0, mid = 0;
+    for (let i = sk.v0; i < sk.v0 + sk.nv; i++) { const dd = d.aux[i * 4 + 1]; if (dd < 60 && (d.gid[i] === gi || d.gid2[i] === gi)) { edge++; const v = mw[i * 4]; if (v > 10 && v < 245) mid++; } }
+    return { chest, split, rho: sxy / Math.sqrt(sxx * syy), edge, mid };
+  });
+  console.log('quạt ngực', JSON.stringify(r));
+  expect(r.rho, 'thớ ngực không toả theo góc quanh nách').toBeGreaterThan(0.9);
+  expect(r.split, 'không có ranh bó đòn / bó ức').toBeGreaterThan(15);
+  expect(r.mid / r.edge, 'mép vùng ngực tô nhị phân (răng cưa)').toBeGreaterThan(0.8);
+  expect(errs).toEqual([]);
+});
+
+test('26: bóng đổ trên người (chỉ hình chính), bóng khe, sắc độ da, mắt cân đối, quần liền không lỗ có viền gấu', async ({ page }) => {
+  const { errs, gl } = await open(page);
+  test.skip(!gl, 'không có WebGL');
+  await show(page, SAMPLES[0]);
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => {
+    const F = window.MFT.fig3d.figs['nguc|b'], d = window.MFT.fig3d._d(), sk = d.layers.skin, sh = d.layers.shorts;
+    let ao = 0, blush = 0, palm = 0; for (let i = sk.v0; i < sk.v0 + sk.nv; i++) { if (d.aux[i * 4 + 3] > 60) ao++; if (d.aux2[i * 4 + 1] > 60) blush++; if (d.aux2[i * 4 + 2] > 60) palm++; }
+    /* lòng trắng mắt hai bên đối xứng qua x = 0 */
+    const sc = d.layers.sclera, c = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    for (let i = sc.v0; i < sc.v0 + sc.nv; i++) { const s = d.pos[i * 3] > 0 ? 0 : 1; c[s][0] += d.pos[i * 3]; c[s][1] += d.pos[i * 3 + 1]; c[s][2] += d.pos[i * 3 + 2]; c[s][3]++; }
+    const eL = c[0].map(v => v / c[0][3]), eR = c[1].map(v => v / c[1][3]);
+    /* quần: số vòng mép (cạp + 2 gấu gập = 3), không lỗ */
+    const cnt = new Map(); for (let t = sh.start; t < sh.start + sh.count; t += 3) for (let k = 0; k < 3; k++) { const a = d.idx[t + k], b = d.idx[t + (k + 1) % 3], key = a < b ? a * 65536 + b : b * 65536 + a; cnt.set(key, (cnt.get(key) || 0) + 1); }
+    const nb = new Map(); for (const [key, n] of cnt) if (n === 1) { const a = Math.floor(key / 65536), b = key % 65536; (nb.get(a) || nb.set(a, []).get(a)).push(b); (nb.get(b) || nb.set(b, []).get(b)).push(a); }
+    const seen = new Set(); let loops = 0; for (const s of nb.keys()) { if (seen.has(s)) continue; loops++; const st = [s]; seen.add(s); while (st.length) { const v = st.pop(); for (const w of nb.get(v)) if (!seen.has(w)) { seen.add(w); st.push(w); } } }
+    let hem = 0; for (let i = sh.v0; i < sh.v0 + sh.nv; i++) if (d.aux2[i * 4] < 255 && Math.abs(d.aux2[i * 4] * 0.0002 - 0.014) < 0.002) hem++;
+    return { shadow: F.r.shadowMap.enabled, main: F.main !== false, ao, blush, palm, eyeDx: Math.abs(eL[0] + eR[0]), eyeDy: Math.abs(eL[1] - eR[1]), loops, hem };
+  });
+  console.log('K26', JSON.stringify(r));
+  expect(r.shadow && r.main, 'hình chính không có bóng đổ').toBe(true);
+  expect(r.ao, 'không có bóng khe nướng sẵn').toBeGreaterThan(500);
+  expect(r.blush, 'da thiếu vùng ửng hồng').toBeGreaterThan(300);
+  expect(r.palm, 'thiếu lòng bàn tay sáng').toBeGreaterThan(100);
+  expect(r.eyeDx, 'mắt lệch trái/phải').toBeLessThan(0.0015);
+  expect(r.eyeDy, 'mắt lệch cao thấp').toBeLessThan(0.0015);
+  expect(r.loops, 'quần có lỗ hở (số vòng mép khác 3)').toBe(3);
+  expect(r.hem, 'quần thiếu đường may gấu/cạp').toBeGreaterThan(30);
+  expect(errs).toEqual([]);
+});
