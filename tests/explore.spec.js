@@ -274,6 +274,8 @@ test('[đã sửa BUG-05] "Buổi mới" bỏ đánh dấu set nhưng bản ghi 
 });
 
 test('đồng hồ nghỉ: +15" khi đang đếm, hết giờ báo xong, Bỏ qua ẩn thanh', async ({ page }) => {
+  // tab Ngực có nhiều hình 3D: tua đồng hồ giả 40 s sẽ vẽ hàng nghìn khung WebGL phần mềm → tắt 3D cho test đồng hồ
+  await page.addInitScript(() => localStorage.setItem('test:fig3d', JSON.stringify({ on: false })));
   await page.clock.install();
   await page.goto('/?test');
   // Khởi động vai: nghỉ 30"

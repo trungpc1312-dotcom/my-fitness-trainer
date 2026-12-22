@@ -9,6 +9,8 @@ const S3 = 82;
 const LEN = { ua: 20.75, fa: 19.27, th: 34.77, sn: 31.53 };
 const BODY = { sh: { u: 40.9, lf: 13.1 }, hip: 6.67, head: { u: 61.2, fw: 0.14 }, chest: 11.9, back: 10.5 };
 const HAND = { len: 7.4, palm: 1.5 }; /* cổ tay → tâm nắm tay, và độ lệch về phía lòng bàn tay */
+/* J.hold[i] = { c: tâm tay cầm, ax: trục tay cầm, r: bán kính }: bàn tay ôm tay cầm. Mặt da lòng bàn tay cách điểm nắm cũ HOLD.palm (đo trên mô hình). */
+const HOLD = { palm: 1.6 };
 const MUS = { chest: 'Ngực lớn', fdelt: 'Vai trước', tri: 'Tay sau', sdelt: 'Vai giữa', traps: 'Cơ thang', quad: 'Đùi trước', glute: 'Mông', ham: 'Đùi sau', lowb: 'Cơ dựng sống', lats: 'Cơ xô', rdelt: 'Vai sau', bi: 'Tay trước', calf: 'Bắp chân', abs: 'Cơ bụng', infra: 'Cơ dưới gai', teres: 'Cơ tròn lớn', fore: 'Cẳng tay', serr: 'Cơ răng cưa trước', add: 'Cơ khép đùi', brach: 'Cơ cánh tay', gmed: 'Mông nhỡ' };
 const VW = { b: 'Nhìn từ sau', f: 'Nhìn chính diện', s: 'Nhìn ngang', t: 'Nhìn từ trên xuống', x: 'Xoay tự do' };
 const ANK = 5.54; /* độ cao khớp cổ chân khi lòng bàn chân (da) đặt trên sàn */
@@ -79,10 +81,13 @@ const POSE = {
       pole: [N(V(.5, .8, .6)), N(V(-.5, .8, .6))],
       foot: [N(V(.25, 0, 1)), N(V(-.25, 0, 1))],
     });
-    const bar = lerpV(V(0, 84.6, -20.5), V(0, 53.3, -12), k);
-    J.grip = [P(bar, X, 22), P(bar, X, -22)];
+    /* đáy: thanh chạm ngực dưới; nắm rộng 45 ≈ 1,65 lần bề rộng mỏm vai (27); khuỷu ~57° so với thân → cẳng tay gần thẳng đứng */
+    const bar = lerpV(V(0, 84.6, -20.5), V(0, 53.3, -9), k);
+    J.grip = [P(bar, X, 22.5), P(bar, X, -22.5)];
     J.palm = [Z, Z];
-    gripIK(J, J.grip, Y, [N(V(.55, -1, .35)), N(V(-.55, -1, .35))]);
+    J.hold = J.grip.map(c => ({ c, ax: X, r: 1.25 }));
+    /* tâm thanh cách mặt lòng bàn tay một bán kính thanh (gripIK đặt tâm ở HAND.palm) */
+    gripIK(J, J.grip.map(g => P(g, Z, -(HOLD.palm + 1.25 - HAND.palm))), Y, [N(V(.35, -1, .35)), N(V(-.35, -1, .35))]);
     J.bar = bar;
     return J;
   },
@@ -138,9 +143,10 @@ const CFG = {
    - pose: { tên: k => J }   (k 0 = A, 1 = B; J giống POSE có sẵn)
    - cfg:  { 'view|id': {...} } (giống CFG; cfg.eq có thể gồm tên dụng cụ mới)
    - eq:   { tên: (ctx) => ({ update(J) {} } | void) }  ctx = { scene, G, eqm, cfg, THREE, H }
-   H = trợ giúp dùng chung (V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, ANK, BENCH). */
+   H = trợ giúp dùng chung (V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, HOLD, ANK, BENCH).
+   J.hold[i] = { c, ax, r } (tuỳ chọn): bàn tay ôm tay cầm tâm c, trục ax, bán kính r — tư thế đặt cổ tay sao cho c cách mặt lòng bàn tay r. */
 const EQX = {};
-const H3 = { THREE, V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, ANK, BENCH, POSE, CFG };
+const H3 = { THREE, V, P, N, lerpV, rad, torso, body, armsIK, gripIK, LEN, BODY, HAND, HOLD, ANK, BENCH, POSE, CFG };
 (window.MFT3D_Q || []).forEach(f => { try { const x = f(H3) || {}; Object.assign(POSE, x.pose || {}); Object.assign(CFG, x.cfg || {}); Object.assign(EQX, x.eq || {}); } catch (err) { console.warn('pose3d', err); } });
 
 /* ---------- màu từ biến CSS (light-dark được trình duyệt giải) ---------- */
@@ -550,6 +556,44 @@ function rotAbout(F, axis, ang, o) { /* xoay hệ trục khung F quanh `axis` m�
   F.extractBasis(x, y, z); x.applyQuaternion(q); y.applyQuaternion(q); z.applyQuaternion(q);
   return basis(o || V().setFromMatrixPosition(F), x, y, z);
 }
+const FING_T = .9; /* nửa bề dày ngón tay */
+/* ---- bàn tay ôm tay cầm (J.hold) ----
+   HD: khung bàn tay sau khi xoay sấp/ngửa. Lệch cổ tay (quanh pháp tuyến lòng bàn tay) để đốt ngón nằm dọc trục tay cầm,
+   gập/duỗi cổ tay (quanh trục đốt ngón) để tâm tay cầm nằm ngay trước mặt lòng bàn tay; giới hạn góc như khớp thật. */
+const _hv = [V(), V(), V()];
+function holdLocal(i, r) { /* điểm tâm tay cầm (lúc nghỉ, mét): trước mặt da lòng bàn tay một bán kính */
+  const R = AN.d.R; return R.grip[i].clone().addScaledVector(R.palm[i], (HOLD.palm - HAND.palm + r) / S3);
+}
+function holdHand(HD, hold, i, wr) {
+  const R = AN.d.R, inv = R.inv[LB('hand', i)];
+  const M = new THREE.Matrix4().multiplyMatrices(HD, inv);
+  const pn = N(R.palm[i].clone().transformDirection(M)), hx = _hv[0]; HD.extractBasis(hx, _hv[1], _hv[2]);
+  /* 1) lệch quay quanh pháp tuyến lòng bàn tay: trục đốt ngón → trục tay cầm */
+  const t = hold.ax.clone().addScaledVector(pn, -hold.ax.dot(pn));
+  if (t.lengthSq() > 1e-6) {
+    t.normalize(); if (t.dot(hx) < 0) t.negate();
+    const dev = Math.max(-.45, Math.min(.45, Math.atan2(pn.dot(hx.clone().cross(t)), hx.dot(t))));
+    HD = rotAbout(HD, pn, dev, wr);
+  }
+  /* 2) gập/duỗi cổ tay quanh trục đốt ngón để điểm nắm hướng về tâm tay cầm */
+  HD.extractBasis(hx, _hv[1], _hv[2]);
+  const M2 = new THREE.Matrix4().multiplyMatrices(HD, inv), q = holdLocal(i, hold.r).applyMatrix4(M2).sub(wr), c = hold.c.clone().sub(wr);
+  q.addScaledVector(hx, -q.dot(hx)); c.addScaledVector(hx, -c.dot(hx));
+  if (q.lengthSq() > 1e-6 && c.lengthSq() > 1e-6) {
+    const fl = Math.max(-.5, Math.min(.5, Math.atan2(hx.dot(q.clone().cross(c)), q.dot(c))));
+    HD = rotAbout(HD, hx, fl, wr);
+  }
+  return HD;
+}
+/* góc gập ngón: mô hình chỉ có MỘT xương ngón (gập ở khớp bàn–ngón). Gập ~100° (tay cầm nhỏ thì nắm chặt hơn) để nắm tay
+   bọc quanh tay cầm; nếu đầu ngón còn chạm tay cầm thì gập thêm tới khi đầu ngón ra ngoài. */
+function holdCurl(hold, i, Mh, hx, mcp) {
+  const t0 = AN.d.m.joints.tip[i], tip = V(t0[0], t0[1], t0[2]).applyMatrix4(Mh).sub(mcp), ax = N(hold.ax), q = new THREE.Quaternion(), w = V();
+  const inside = a => { w.copy(tip).applyQuaternion(q.setFromAxisAngle(hx, a)).add(mcp).sub(hold.c); return w.addScaledVector(ax, -w.dot(ax)).length() < hold.r + FING_T; };
+  let a = rad(100 - 12 * (hold.r - 1.25));
+  while (a < rad(130) && inside(a)) a += rad(4);
+  return a;
+}
 function poseBones(J, out) {
   const R = AN.d.R, set = (i, F) => out[i].multiplyMatrices(F, R.inv[i]);
   const tor = basis(J.pc, J.lf, J.u, J.fw), qt = new THREE.Quaternion().setFromRotationMatrix(tor);
@@ -576,9 +620,11 @@ function poseBones(J, out) {
     const FA = armFrame(el, fa, h);
     /* xoay cẳng tay (sấp/ngửa) để lòng bàn tay hướng đúng chỗ cầm */
     let phi = 0;
-    if (J.palm && J.palm[i]) {
+    const hold = J.hold && J.hold[i];
+    if (hold || (J.palm && J.palm[i])) {
       const c = R.palm[i].clone().applyMatrix3(R.faRestT[i]).applyMatrix3(_m3.setFromMatrix4(FA));
-      const d = J.palm[i].clone();
+      /* có tay cầm: lòng bàn tay hướng về tâm tay cầm */
+      const d = hold ? hold.c.clone().sub(wr) : J.palm[i].clone();
       c.addScaledVector(fa, -c.dot(fa)); d.addScaledVector(fa, -d.dot(fa));
       if (c.lengthSq() > 1e-8 && d.lengthSq() > 1e-8) phi = Math.max(-2.8, Math.min(2.8, Math.atan2(fa.dot(c.clone().cross(d)), c.dot(d))));
     }
@@ -586,19 +632,22 @@ function poseBones(J, out) {
     set(LB('faA', i), rotAbout(FA, fa, phi / 3));
     set(LB('faB', i), rotAbout(FA, fa, phi * 2 / 3));
     _jsh[i] = sh; _jel[i] = el;
-    const HD = rotAbout(FA, fa, phi, wr);
+    let HD = rotAbout(FA, fa, phi, wr);
+    if (hold) HD = holdHand(HD, hold, i, wr);
     set(LB('hand', i), HD);
     const mcp = R.mcp[i].clone().applyMatrix4(out[LB('hand', i)]);
     const hx = V(); HD.extractBasis(hx, V(), V());
-    set(LB('fing', i), rotAbout(HD, hx, CURL, mcp));
+    set(LB('fing', i), rotAbout(HD, hx, hold ? holdCurl(hold, i, out[LB('hand', i)], hx, mcp) : CURL, mcp));
     /* đốt ngón mặc định đi cứng theo xương ngón chung / bàn tay (hành vi cũ) */
     for (let f = 0; f < 5; f++) for (let k = 1; k <= 3; k++) out[BI(FINGB[f] + k + (i ? 'R' : 'L'))].copy(out[LB(f < 4 ? 'fing' : 'hand', i)]);
     const th = N(J.kn[i].clone().sub(J.hp[i])), sn = N(J.an[i].clone().sub(J.kn[i]));
     const k = hingeOf(th, sn, R.k0, R.th0[i], qt);
     set(LB('th', i), armFrame(J.hp[i], th, k));
     set(LB('sn', i), armFrame(J.kn[i], sn, k));
-    const fd = J.foot[i].clone(); fd.y = 0; fd.normalize();
-    set(LB('foot', i), basis(J.an[i], Y.clone().cross(fd), Y, fd));
+    /* bàn chân nghiêng nếu tư thế khai báo J.fup (mu bàn chân) + J.fdir (mũi chân); không thì nằm ngang như cũ */
+    const fu = J.fup && J.fdir && J.fup[i] ? N(J.fup[i]) : Y;
+    const fd = fu === Y ? (q => { q.y = 0; return q.normalize(); })(J.foot[i].clone()) : N(J.fdir[i].clone().addScaledVector(fu, -J.fdir[i].dot(fu)));
+    set(LB('foot', i), basis(J.an[i], fu.clone().cross(fd), fu, fd));
     HELPERS.forEach((h, j) => {
       const A = h[1] === 'torso' ? 0 : LB(h[1], i), Bm = LB(h[2], i);
       out[A].decompose(_hp, _qa, _hs); out[Bm].decompose(_hp, _qb, _hs);

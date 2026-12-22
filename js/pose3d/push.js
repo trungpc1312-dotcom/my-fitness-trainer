@@ -4,6 +4,7 @@
    window.MFT3D_PUSH (cho test/ảnh kiểm tra): J(id, k), solids(id, k) = khối cứng để đo da có xuyên không. */
 (window.MFT3D_Q = window.MFT3D_Q || []).push(H => {
   const { THREE, V, P, N, lerpV, rad, torso, body, armsIK, LEN, HAND, ANK, BENCH, BODY, POSE, CFG } = H;
+  const HOLD = H.HOLD || { palm: 1.6 };
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
   const REACH = LEN.ua + LEN.fa + HAND.len;
   const tf = (J, a, b, c) => P(J.pc, J.lf, a, J.u, b, J.fw, c); /* điểm theo khung thân: trái, lên, trước */
@@ -12,19 +13,24 @@
   const slerpDir = (a, b, k) => a.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, b), k));
   const proj = (v, n) => v.clone().addScaledVector(n, -v.dot(n)).normalize();
 
-  /* tay cầm: như gripIK của fig3d.js nhưng hướng cẳng tay ban đầu riêng từng tay */
-  function grip2(J, grips, ups, poles) {
-    let wt = grips.map((g, i) => P(g, ups[i], -HAND.len, J.palm[i], -HAND.palm));
+  /* tay cầm: như gripIK của fig3d.js nhưng hướng cẳng tay ban đầu riêng từng tay; tâm tay cầm (bán kính r)
+     nằm trước mặt da lòng bàn tay một bán kính. Trả J.hold (fig3d.js: bàn tay ôm tay cầm). axf(i, fa, pp) = trục tay cầm. */
+  function grip2(J, grips, ups, poles, r, axf) {
+    const off = HOLD.palm + r;
+    let wt = grips.map((g, i) => P(g, ups[i], -HAND.len, J.palm[i], -off));
     for (let it = 0; it < 6; it++) {
       armsIK(J, wt, poles);
-      wt = grips.map((g, i) => { const fa = N(J.wr[i].clone().sub(J.el[i])); return P(g, fa, -HAND.len, proj(J.palm[i], fa), -HAND.palm); });
+      wt = grips.map((g, i) => { const fa = N(J.wr[i].clone().sub(J.el[i])); return P(g, fa, -HAND.len, proj(J.palm[i], fa), -off); });
     }
     armsIK(J, wt, poles);
+    J.grip = grips;
+    J.hold = grips.map((c, i) => { const fa = N(J.wr[i].clone().sub(J.el[i])); return { c, ax: N(axf(i, fa, proj(J.palm[i], fa))), r }; });
   }
-  /* tạ đơn: tay nắm giữa cán, cán vuông góc cẳng tay và lòng bàn tay */
-  function dbs(J) {
-    J.db = J.grip.slice(0, 2).map((c, i) => { const fa = N(J.wr[i].clone().sub(J.el[i])); return { c, ax: N(fa.clone().cross(proj(J.palm[i], fa))) }; });
-  }
+  const across = (i, fa, pp) => fa.clone().cross(pp); /* cán nằm ngang lòng bàn tay */
+  /* khoảng cách vai → tâm tay cầm khi khuỷu gập `bend` độ */
+  const reach = (bend, r) => Math.hypot(Math.sqrt(LEN.ua ** 2 + LEN.fa ** 2 + 2 * LEN.ua * LEN.fa * Math.cos(rad(bend))) + HAND.len, HOLD.palm + r);
+  /* tạ đơn: tay nắm giữa cán */
+  function dbs(J) { J.db = J.hold.map(h => ({ c: h.c, ax: h.ax })); }
   /* ngồi: hông trên mặt ghế, bàn chân phẳng trên sàn */
   function seated(pc, lean, fx, fz) {
     const { u, fw } = torso(lean);
@@ -73,66 +79,77 @@
     ];
   }
 
+  /* cột cáp bài d: dây nối vào đỉnh tay cầm chữ D (J.grip[2], J.grip[3]) */
+  const CFG_D = { cable: [{ at: [64, -6], h: 12, hand: 2 }, { at: [-64, -6], h: 12, hand: 3 }] };
+
   const pose = {
-    /* Ngực a — ép ngực máy bướm: ngồi, tay cầm đứng ngang giữa ngực, khuỷu hơi cong cố định, chuyển động ở vai */
+    /* Ngực a — ép ngực máy bướm: ngồi, tay cầm đứng ngang giữa ngực, khuỷu hơi cong (~17°) cố định;
+       tay quay quanh trục đứng qua khớp vai: ngang thân → hai nắm tay gặp nhau trước ngực, cách ngực gần một sải tay */
     pecdeck(k) {
       const J = seated(PD.pc.clone(), PD.lean, 13, 33);
-      const gy = tf(J, 0, 31, 0).y;
-      const R = .95 * REACH;
+      const r = 1.4, gy = tf(J, 0, 29, 0).y, R = reach(20, r), ly = J.sh[0].y + 17;
       J.palm = []; const grips = [], ups = [], poles = [];
       [1, -1].forEach((s, i) => {
-        const dA = N(V(s, (gy - J.sh[i].y) / R, .1)), dB = N(V(-s * .2, (gy - J.sh[i].y) / R, 1));
-        const d = slerpDir(dA, dB, k);
-        const g = P(J.sh[i], d, R); g.y = gy; grips.push(g);
-        J.palm[i] = N(lerpV(Z, X.clone().multiplyScalar(-s), k));
-        ups.push(d); poles.push(N(lerpV(V(.25 * s, -.6, -1), V(s, -.7, -.15), k)));
+        const sh = J.sh[i], Rh = Math.sqrt(R * R - (gy - sh.y) ** 2);
+        const thB = Math.acos((4.8 - Math.abs(sh.x)) / Rh), th = thB * k;
+        const g = V(sh.x + s * Rh * Math.cos(th), gy, sh.z + Rh * Math.sin(th)), tan = V(-s * Math.sin(th), 0, Math.cos(th));
+        grips.push(g); J.palm[i] = tan;
+        ups.push(N(g.clone().sub(sh))); poles.push(N(P(V(), tan, -1, Y, -.8)));
       });
-      J.grip = grips; grip2(J, grips, ups, poles);
-      /* cần máy: trục quay đứng phía trên vai, cần ngang tới đầu tay cầm đứng */
-      const ly = gy + 20;
+      grip2(J, grips, ups, poles, r, () => Y);
+      /* cần máy: trục quay đứng ngay trên khớp vai, cần ngang (dài không đổi) tới đầu tay cầm đứng */
       J.rods = [];
       grips.forEach((g, i) => {
-        const s = i ? -1 : 1, piv = V(22 * s, ly, J.sh[i].z - 2), top = V(g.x, ly, g.z);
-        J.rods.push(rod(V(g.x, g.y - 9, g.z), top, 1.3, 'metal', 'hand'), rod(piv, top, 1.6, 'eq'), rod(piv, V(22 * s, 150, J.sh[i].z - 2), 1.8, 'eq'));
+        const sh = J.sh[i], piv = V(sh.x, ly, sh.z), top = V(g.x, ly, g.z);
+        J.rods.push(rod(V(g.x, g.y - 9, g.z), top, r, 'metal', 'hand'), rod(piv, top, 1.6, 'eq'), rod(piv, V(sh.x, 150, sh.z), 1.8, 'eq'),
+          { ball: 1, c: piv, r: 2.6, m: 'eq' });
       });
-      const bz = J.sh[0].z - 2;
-      J.rods.push(rod(V(-24, 150, bz), V(24, 150, bz), 2, 'eq'), rod(V(0, 150, bz), V(0, 150, -40), 2, 'eq'));
+      const bz = J.sh[0].z;
+      J.rods.push(rod(V(-16, 150, bz), V(16, 150, bz), 2, 'eq'), rod(V(0, 150, bz), V(0, 150, -40), 2, 'eq'));
       return J;
     },
     /* Ngực c — đẩy tạ đơn ghế dốc 30°: A trên cao hai tạ gần nhau trên ngực trên, B tạ ngang ngực, cẳng tay thẳng đứng */
     incline(k) {
       const J = seated(IN.pc.clone(), IN.lean, 19, 37);
       J.palm = [0, 1].map(() => N(J.u.clone().negate()));
-      const top = [1, -1].map((s, i) => P(J.sh[i], X, 1.8 * s, Y, .9 * REACH));
+      const top = [1, -1].map((s, i) => P(J.sh[i], X, 1.8 * s, Y, .9 * REACH, J.u, -4));
       const bot = [1, -1].map(s => tf(J, 26.5 * s, 38, 16));
       const grips = top.map((t, i) => { const g = lerpV(t, bot[i], k); g.x = t.x + (bot[i].x - t.x) * Math.sin(k * Math.PI / 2); return g; });
-      J.grip = grips;
-      grip2(J, grips, [Y, Y], [1, -1].map(s => td(J, .7 * s, -.75, -.3)));
+      grip2(J, grips, [Y, Y], [1, -1].map(s => td(J, .7 * s, -.75, -.3)), 1.3, across);
       dbs(J);
       J.rods = [];
       return J;
     },
-    /* Ngực d — ép cáp từ thấp lên cao: chân trước chân sau, khuỷu hơi cong cố định, tay đi vòng từ thấp-rộng lên gặp nhau ngang cằm */
+    /* Ngực d — ép cáp từ thấp lên cao: chân trước chân sau, khuỷu hơi cong (~20°) cố định, tay đi vòng từ thấp-rộng
+       lên gặp nhau giữa cằm và ngực trên, tay gần duỗi (cách mặt ~40 cm). Tay cầm chữ D: cán trong lòng bàn tay, đỉnh chữ D móc cáp. */
     cablefly(k) {
-      const J = standing(V(0, 67.5, 0), 8, 12, 15);
-      const R = .9 * REACH, chin = P(J.head, J.u, -9).y;
+      const J = standing(V(0, 67.5, 0), 7, 12, 15);
+      const r = 1.5, R = reach(35, r), chin = P(J.head, J.u, -9).y;
       J.palm = []; const grips = [], ups = [], poles = [];
       [1, -1].forEach((s, i) => {
-        const dA = N(V(.62 * s, -.75, .14)), gB = V(8 * s, chin - 3.5, 0);
-        gB.z = J.sh[i].z + Math.sqrt(R * R - (gB.x - J.sh[i].x) ** 2 - (gB.y - J.sh[i].y) ** 2);
-        const d = slerpDir(dA, N(gB.clone().sub(J.sh[i])), k);
-        grips.push(P(J.sh[i], d, R));
+        const sh = J.sh[i], dA = N(V(.62 * s, -.75, .14)), gB = V(6 * s, sh.y + (chin - sh.y) * .35, 0);
+        gB.z = sh.z + Math.sqrt(R * R - (gB.x - sh.x) ** 2 - (gB.y - sh.y) ** 2);
+        const d = slerpDir(dA, N(gB.clone().sub(sh)), k);
+        grips.push(P(sh, d, R));
         J.palm[i] = N(lerpV(N(V(0, .35, 1)), N(V(-s, .5, .2)), k));
-        ups.push(d); poles.push(N(lerpV(V(.6 * s, -1, -.3), V(1.2 * s, -.6, .15), k)));
+        ups.push(d); poles.push(N(lerpV(V(.6 * s, -1, -.3), V(1.5 * s, -.4, .2), k)));
       });
-      J.grip = grips; grip2(J, grips, ups, poles);
+      grip2(J, grips, ups, poles, r, across);
       J.rods = [];
+      CFG_D.cable.forEach((c, i) => {
+        const h = J.hold[i], pul = V(c.at[0], c.h, c.at[1]), to = pul.clone().sub(h.c);
+        const up = N(to.addScaledVector(h.ax, -to.dot(h.ax))), apex = P(h.c, up, 14);
+        const e0 = P(h.c, h.ax, 6.5), e1 = P(h.c, h.ax, -6.5);
+        J.grip[2 + i] = apex; /* cáp nối vào đỉnh chữ D */
+        J.rods.push(rod(e1, e0, r, 'metal', 'hand'), rod(e0, P(e0, up, 9), .8, 'metal', 'hand'), rod(e1, P(e1, up, 9), .8, 'metal', 'hand'),
+          rod(P(e0, up, 9), apex, .8, 'metal', 'hand'), rod(P(e1, up, 9), apex, .8, 'metal', 'hand'));
+      });
       return J;
     },
     /* Ngực e — máy đẩy ngực ngồi: tay cầm ngang giữa ngực → đẩy gần thẳng tay; tay cầm đi theo cung quanh trục trên cao */
     chestpress(k) {
       const J = seated(CP.pc.clone(), CP.lean, 13, 33);
-      J.palm = [0, 1].map(() => N(P(J.fw, Y, -.25)));
+      J.palm = [0, 1].map(() => N(P(V(), J.fw, .45, Y, -1))); /* nắm sấp: lòng bàn tay úp, hơi hướng trước */
       const A = [1, -1].map(s => tf(J, 23.5 * s, 30, 15));
       const B = [1, -1].map((s, i) => { const g = V(19 * s, A[i].y + 1, 0); g.z = J.sh[i].z + Math.sqrt((.93 * REACH) ** 2 - (g.x - J.sh[i].x) ** 2 - (g.y - J.sh[i].y) ** 2); return g; });
       /* trục quay ngang (X) ở trên: cách đều A và B */
@@ -140,12 +157,12 @@
       const piv = V(0, py, pz), a0 = Math.atan2(A[0].z - pz, py - A[0].y), a1 = Math.atan2(B[0].z - pz, py - B[0].y), L = Math.hypot(A[0].z - pz, py - A[0].y);
       const ang = a0 + (a1 - a0) * k;
       const grips = A.map((g, i) => V(lerpV(g, B[i], k).x, py - L * Math.cos(ang), pz + L * Math.sin(ang)));
-      J.grip = grips;
-      grip2(J, grips, [J.fw, J.fw], [1, -1].map(s => td(J, .75 * s, -.85, -.35)));
+      /* tay cầm ngang, hơi xoay theo cẳng tay (tay cầm máy hội tụ) để cổ tay thẳng */
+      grip2(J, grips, [J.fw, J.fw], [1, -1].map(s => td(J, .75 * s, -.85, -.35)), 1.4, (i, fa, pp) => { const a = across(i, fa, pp); a.y = 0; return a.lengthSq() > 1e-4 ? a : X.clone(); });
       J.rods = [];
-      grips.forEach((g, i) => {
-        const s = i ? -1 : 1, o = V(g.x + 7 * s, g.y, g.z);
-        J.rods.push(rod(V(g.x - 6 * s, g.y, g.z), o, 1.4, 'metal', 'hand'), rod(o, V(o.x, py, pz), 1.7, 'eq', 'arm'));
+      J.hold.forEach((h, i) => {
+        const s = i ? -1 : 1, ax = h.ax.x * s > 0 ? h.ax : h.ax.clone().negate(), o = P(h.c, ax, 7);
+        J.rods.push(rod(P(h.c, ax, -6), o, 1.4, 'metal', 'hand'), rod(o, V(o.x, py, pz), 1.7, 'eq', 'arm'));
       });
       J.rods.push(rod(V(-31, py, pz), V(31, py, pz), 2.2, 'eq'), rod(V(0, py, pz), V(0, py, -40), 2.2, 'eq'));
       return J;
@@ -159,7 +176,7 @@
     'nguc|c': { pose: 'incline', start: 's', side: 90, tgt: V(0, 62, 0), R: 78, eq: ['seat', 'db', 'rig'], seat: inclineBoxes(),
       roles: { chest: 1, fdelt: 2, tri: 2 }, shadow: [0, 8, 40, 50] },
     'nguc|d': { pose: 'cablefly', start: 'f', side: 90, tgt: V(0, 72, 0), R: 82, eq: ['cable', 'rig'],
-      cable: [{ at: [64, -6], h: 12, hand: 0 }, { at: [-64, -6], h: 12, hand: 1 }], roles: { chest: 1, fdelt: 2 }, shadow: [0, 0, 36, 30] },
+      ...CFG_D, roles: { chest: 1, fdelt: 2 }, shadow: [0, 0, 36, 30] },
     'nguc|e': { pose: 'chestpress', start: 's', side: 90, tgt: V(0, 72, 4), R: 82, eq: ['seat', 'rig'], ...seatAll(CP),
       stack: { at: [0, -40], s: [30, 130, 14] }, roles: { chest: 1, fdelt: 2, tri: 2 }, shadow: [0, 4, 40, 40] },
   };
@@ -190,7 +207,7 @@
   /* ---------- đo cho test ---------- */
   const a3 = v => [v.x, v.y, v.z];
   function solids(id, k) {
-    const c = cfg[id], J = POSE[c.pose](k), S = [];
+    const c = CFG[id] || cfg[id], J = POSE[c.pose](k), S = [];
     (c.seat || []).forEach((q, j) => {
       const r = rad(q.rx || 0), ay = [0, Math.cos(r), Math.sin(r)], az = [0, -Math.sin(r), Math.cos(r)];
       S.push({ t: 'box', name: 'ghế ' + j, c: q.at, ax: [[1, 0, 0], ay, az], h: q.s.map(v => v / 2) });
@@ -209,7 +226,7 @@
     }));
     return S;
   }
-  window.MFT3D_PUSH = { J: (id, k) => POSE[cfg[id].pose](k), solids, ids: Object.keys(cfg) };
+  window.MFT3D_PUSH = { J: (id, k) => POSE[(CFG[id] || cfg[id]).pose](k), solids, ids: Object.keys(cfg) };
 
   return { pose, cfg, eq };
 });

@@ -212,3 +212,6 @@ figure.anim.is3d .f3b .cv{display:inline-block}
 .bktoast.on{transform:translate(-50%,0)}
 .bktoast.bad{border-left-color:#e5484d}
 /* /I */
+/* tên tiếng Anh của bài */
+article p.en{font-size:13px;font-style:italic;color:var(--mute);margin:2px 0 0;letter-spacing:.1px}
+button[data-alt] small.en{display:block;font-style:italic;opacity:.85}
