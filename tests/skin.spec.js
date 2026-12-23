@@ -220,7 +220,7 @@ test('K2: có xương 3 đốt cho mỗi ngón + ngón cái; bài không khai b�
   test.skip(!gl, 'không có WebGL');
   await show(page, SAMPLES[0]);
   const r = await page.evaluate(() => {
-    const d = window.MFT.fig3d._d(), B = d.m.bones, N = ['idx', 'mid', 'rng', 'lit', 'pol'], w = {}; const M = window.MFT.fig3d._pose('bung|a', 1) /* bài không cầm gì (vai|b từ mục M5 đã dùng J.hold) */;
+    const d = window.MFT.fig3d._d(), B = d.m.bones, N = ['idx', 'mid', 'rng', 'lit', 'pol'], w = {}; const M = window.MFT.fig3d._pose('lung|f', 1) /* bài không cầm gì (vai|b từ mục M5 đã dùng J.hold) */;
     for (let i = 0; i < d.nv; i++) for (let k = 0; k < 4; k++) if (d.sw[i * 4 + k] > 60) w[B[d.si[i * 4 + k]]] = (w[B[d.si[i * 4 + k]]] || 0) + 1;
     const o = []; let diff = 0; for (const f of N) for (const k of [1, 2, 3]) for (const s of ['L', 'R']) { o.push(w[f + k + s] || 0); const a = M[B.indexOf(f + k + s)].elements, b = M[B.indexOf((f === 'pol' ? 'hand' : 'fing') + s)].elements; diff = Math.max(diff, ...a.map((v, j) => Math.abs(v - b[j]))); }
     return { min: Math.min(...o), diff, fj: N.every(f => d.m.joints.fj[f].length === 2 && d.m.joints.fj[f][0].length === 4) };

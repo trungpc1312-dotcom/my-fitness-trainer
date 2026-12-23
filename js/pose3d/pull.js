@@ -365,7 +365,7 @@
       roles: R3, shadow: [-8, 2, 44, 24] },
     'vai|d': { pose: 'rd', start: 'b', side: 90, front: [-75, 30], tgt: V(0, 56, 4), R: 85, eq: ['px'],
       roles: { rdelt: 1, traps: 2, infra: 2 }, shadow: [0, 10, 42, 40] },
-    'vai|e': { pose: 'fp', start: 's', side: 90, front: [-48, 12], tgt: V(0, 70, 6), R: 86, eq: ['px'],
+    'vai|e': { pose: 'fp', start: 's', side: 90, front: [55, 25], tgt: V(0, 70, 6), R: 86, eq: ['px'],
       roles: { rdelt: 1, infra: 1, traps: 2 }, shadow: [0, 0, 34, 22] },
     'vai|f': Object.assign({}, H.CFG['vai|b'], { pose: 'lr', tgt: V(0, 70, 8), R: 85, front: undefined }),
     'lung|a': { pose: 'pu', start: 'b', side: 90, tgt: V(0, 119, -10), R: 101, eq: ['pullbar'], barY: BAR_Y, barZ: 0,
@@ -378,7 +378,7 @@
       roles: { traps: 1, lats: 1, rdelt: 2, bi: 2 }, shadow: [0, 30, 44, 60] },
     'lung|e': { pose: 'sa', start: 's', side: 90, front: [-62, 20], tgt: V(0, 65, 25), R: 87, eq: ['px'],
       roles: { lats: 1, teres: 2 }, shadow: [0, 2, 34, 26] },
-    'lung|f': { pose: 'be', start: 's', side: 90, tgt: V(0, 50, 46), R: 89, eq: ['px'],
+    'lung|f': { pose: 'be', start: 's', side: 90, front: [-50, 42], tgt: V(0, 50, 46), R: 89, eq: ['px'],
       roles: { lowb: 1, glute: 2, ham: 2 }, shadow: [0, 30, 36, 60] },
   };
   Object.values(cfg).forEach(c => { if (PX[c.pose]) c.px = PX[c.pose]; });
