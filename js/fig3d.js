@@ -1365,7 +1365,7 @@ function init() {
   API.seen = id => {
     const F = FA_(id); if (!F) return {};
     flush(F); const ip = idPass(F, .5), o = {};
-    for (let i = 0; i < ip.w * ip.h; i++) { const v = ip.buf[i * 4]; if (v) { const k = AN.d.groups[v - 1].k; o[k] = (o[k] || 0) + 1; } }
+    for (let i = 0; i < ip.w * ip.h; i++) { const v = ip.buf[i * 4]; if (v) { const k = ip.buf[i * 4 + 1] > 127 ? 'off' : AN.d.groups[v - 1].k; o[k] = (o[k] || 0) + 1; } } /* 'off' = bên không tập (bài một chân) */
     return o;
   };
   /* bề ngang (theo trục trái–phải của thân) của một nhóm cơ ở 1/4 trên và 1/4 dưới, tính trên lưới đã skin

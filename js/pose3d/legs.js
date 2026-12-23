@@ -406,7 +406,7 @@
       roles: { ham: 1, glute: 2, lowb: 2, add: 2 }, shadow: [0, 6, 34, 34], floor: 0 },
     'chan|c': { pose: 'legPress', start: 's', side: 90, front: [-55, 12], tgt: V(0, 58, 18), R: 80, eq: ['kit'], kit: 'lp', kitMove: true,
       roles: { quad: 1, glute: 2, add: 2 }, shadow: [0, 14, 40, 60], floor: 0 },
-    'chan|d': { pose: 'legCurl', start: 's', side: 90, tgt: V(4, 70, 0), R: 84, eq: ['kit'], kit: 'lc', kitMove: true,
+    'chan|d': { pose: 'legCurl', start: 's', side: 90, front: [75, 12], tgt: V(4, 70, 0), R: 84, eq: ['kit'], kit: 'lc', kitMove: true,
       one: 0, roles: { ham: 1, calf: 2 }, shadow: [0, 2, 34, 30], floor: 0 },
     'chan|e': { pose: 'legExt', start: 's', side: 90, tgt: V(0, 63, 16), R: 74, eq: ['kit'], kit: 'le', kitMove: true,
       roles: { quad: 1 }, shadow: [0, 10, 36, 40], floor: 0 },
