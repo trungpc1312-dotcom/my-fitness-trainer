@@ -335,7 +335,7 @@ majority(GID, A, nv, 3);
 const DMAX = 0.0255, gChest = keys.indexOf('chest'), gFd = keys.indexOf('fdelt');
 /* da cánh tay dưới vòm nách: không thuộc cơ ngực dù trùng hình chiếu */
 const ARM = new Float32Array(nv);
-{ const armB = BONES.map((b, j) => /^(ua|elH)/.test(b) ? j : -1).filter(j => j >= 0);
+{ const armB = BONES.map((b, j) => /^(ua|elH|shC)/.test(b) ? j : -1).filter(j => j >= 0);
   for (let i = 0; i < nv; i++) { let a = 0; for (const j of armB) a += W[i * NB + j]; ARM[i] = Math.min(1, a) * (1 - ss(1.3, 1.325, S.pos[i * 3 + 1])); } }
 const SDC = Float32Array.from({ length: nv }, (_, i) => sdRegion('chest', v3(S.pos, i), ARM[i])), SDF = Float32Array.from({ length: nv }, (_, i) => sdRegion('fdelt', v3(S.pos, i)));
 /* ngực lớn + vai trước theo đường viền giải tích; đỉnh cũ nằm ngoài viền → nhóm gần nhất khác */
@@ -347,10 +347,10 @@ for (let i = 0; i < nv; i++) {
   }
 }
 /* cơ cánh tay chỉ tô trên da thuộc cánh tay (không lan sang nếp vòm nách của thân) */
-{ const kA = new Set(['tri', 'bi', 'brach'].map(k => keys.indexOf(k))), armB = BONES.map((b, j) => /^(ua|elH|shH|fa|delt)/.test(b) ? j : -1).filter(j => j >= 0);
+{ const kA = new Set(['tri', 'bi', 'brach'].map(k => keys.indexOf(k))), armB = BONES.map((b, j) => /^(ua|elH|sh[HC]|fa|delt)/.test(b) ? j : -1).filter(j => j >= 0);
   for (let i = 0; i < nv; i++) if (kA.has(GID[i])) { let a = 0; for (const j of armB) a += W[i * NB + j]; if (a < .72) GID[i] = gSkin; } }
-/* bờ ngoài cơ xô chạy chéo từ nách xuống mào chậu (chữ V); phần ngoài đường này là cơ chéo bụng */
-{ const gL = keys.indexOf('lats'); for (let i = 0; i < nv; i++) { const y = S.pos[i * 3 + 1]; if (GID[i] === gL && y < 1.2 && Math.abs(S.pos[i * 3]) > .085 + Math.max(0, y - 1.02) * .5) GID[i] = gAbs; } }
+/* bờ ngoài cơ xô chạy chéo từ nách xuống mào chậu (chữ V); phần ngoài đường này là cơ chéo bụng (dưới) và sườn */
+{ const gL = keys.indexOf('lats'); for (let i = 0; i < nv; i++) { const y = S.pos[i * 3 + 1]; if (GID[i] === gL && y < 1.2 && Math.abs(S.pos[i * 3]) > .085 + Math.max(0, y - 1.02) * .5) GID[i] = y < 1.09 ? gAbs : gSkin; } }
 const RG = smoothRegions(GID, A, S.pos, { its: 60, maxD: DMAX, bias: { [keys.indexOf('lats')]: i => 0.2 * ss(1.12, 1.2, S.pos[i * 3 + 1]) - 0.06 * (1 - ss(1.0, 1.08, S.pos[i * 3 + 1])) } }), RD = RG.D, T4 = top4(RG.Phi, nv);
 for (let i = 0; i < nv; i++) { if (SDC[i] < 0) GID[i] = gChest; else if (SDF[i] < 0) GID[i] = gFd; else if (GID[i] === gChest || GID[i] === gFd) GID[i] = gSkin; }
 log('biên vùng cơ mượt');
@@ -615,7 +615,7 @@ const SK = compact(S.pos, skinIdx, SN, { si: SI, sw: SWf, gid: GID, fib: FIB, au
 
 /* quần: giữ nguyên vòng mép + viền gập (không giảm chi tiết, mép gấu trơn) */
 const shIdx = (() => {
-  const [o] = MS.simplifyWithAttributes(SH.idx, SH.posP, 3, Float32Array.from(SH.seamd, d => Math.min(.02, d) / .02), 1, [.06], SH.lock, SHORTS_TRIS * 3, 0.02, ['LockBorder']);
+  const [o] = MS.simplifyWithAttributes(SH.idx, SH.posP, 3, Float32Array.from(SH.seamd, d => Math.exp(-(((d - .014) / .003) ** 2))) /* giữ đỉnh dọc đường may */, 1, [.05], SH.lock, SHORTS_TRIS * 3, 0.02, ['LockBorder']);
   /* lỗ nhỏ còn sót (không phải 3 mép viền gập): lấp bằng quạt từ đỉnh có sẵn */
   const cnt = new Map(), key = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
   for (let t = 0; t < o.length; t += 3) for (let q = 0; q < 3; q++) { const k = key(o[t + q], o[t + (q + 1) % 3]); cnt.set(k, (cnt.get(k) || 0) + 1); }

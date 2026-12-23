@@ -68,7 +68,7 @@
     ];
   }
   function inclineBoxes() {
-    const { u, fw } = torso(IN.lean), pc = IN.pc, back = P(pc, u, 32, fw, -(9.1 + 3));
+    const { u, fw } = torso(IN.lean), pc = IN.pc, back = P(pc, u, 32, fw, -(9.6 + 3));
     const top = pc.y - 11;
     return [
       { at: [back.x, back.y, back.z], s: [26, 82, 6], rx: IN.lean },
