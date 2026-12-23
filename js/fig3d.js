@@ -447,6 +447,7 @@ function check(cfg) {
 const AN = { st: 'idle', d: null, p: null };
 const CURL = rad(88);
 const DELT = { k: .3, ax: .6, f: .7 }; /* độ phình tối đa quanh trục, tỉ lệ co dọc trục, phần góc cánh tay mà khối vai giữa theo */
+const TWA = .25, TWB = .625; /* phần góc xoắn cánh tay ở gốc và giữa bắp tay */
 const _ex = [0, 0]; /* các ngón gập quanh thanh/tay cầm */
 function loadAnat() {
   if (AN.p) return AN.p;
@@ -465,11 +466,11 @@ const BI = name => ANAT_BONES.indexOf(name);
 const FINGB = ['idx', 'mid', 'rng', 'lit', 'pol'];
 const ANAT_BONES = ['torso', 'head', ...['L', 'R'].flatMap(s => ['ua', 'fa', 'faA', 'faB', 'hand', 'fing', 'th', 'sn', 'foot'].map(b => b + s)),
   ...['shH', 'hipH', 'knH', 'elH'].flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR',
-  ...FINGB.flatMap(f => [1, 2, 3].flatMap(k => [f + k + 'L', f + k + 'R'])),
+  ...FINGB.flatMap(f => [1, 2, 3].flatMap(k => [f + k + 'L', f + k + 'R'])), 'uaAL', 'uaAR', 'uaBL', 'uaBR', 'shAL', 'shAR', 'shCL', 'shCR',
   ...Array.from({ length: SPN.n }, (_, k) => 'spn' + (k + 1))]; /* đốt sống (thêm lúc chạy, không có trong tệp dữ liệu): spnN = lồng ngực */
 const SP1 = ANAT_BONES.length - SPN.n, CHEST = ANAT_BONES.length - 1;
 /* xương nửa góc: [tên, xương gần, xương xa, khớp (khoá trong joints / J)] */
-const HELPERS = [['shH', 'clav', 'ua', 'sh', 'sh'], ['hipH', 'torso', 'th', 'hip', 'hp'], ['knH', 'th', 'sn', 'kn', 'kn'], ['elH', 'ua', 'fa', 'el', 'el']];
+const HELPERS = [['shH', 'clav', 'uaA', 'sh', 'sh'], ['hipH', 'torso', 'th', 'hip', 'hp'], ['knH', 'th', 'sn', 'kn', 'kn'], ['elH', 'ua', 'fa', 'el', 'el']];
 const LB = (b, i) => BI(b + (i ? 'R' : 'L'));
 
 function parseAnat(m, buf) {
@@ -517,7 +518,7 @@ function parseAnat(m, buf) {
     const ua0 = N(el.clone().sub(sh)), fa0 = N(wr.clone().sub(el)), h0 = N(ua0.clone().cross(fa0));
     R.ua0[i] = ua0; R.fa0[i] = fa0; R.h0[i] = h0; R.mcp[i] = mcp; R.palm[i] = v(J.palm[i]);
     R.grip[i] = lerpV(wr, mcp, .92).addScaledVector(R.palm[i], HAND.palm / S3);
-    rest[LB('ua', i)] = armFrame(sh, ua0, h0);
+    ['ua', 'uaA', 'uaB'].forEach(b => { rest[LB(b, i)] = armFrame(sh, ua0, h0); });
     ['fa', 'faA', 'faB'].forEach(b => { rest[LB(b, i)] = armFrame(el, fa0, h0); });
     rest[LB('hand', i)] = armFrame(wr, fa0, h0); rest[LB('fing', i)] = armFrame(mcp, fa0, h0);
     /* khung nghỉ đốt ngón: gốc ở khớp, trục y dọc đốt (dùng khi muốn gập từng đốt; mặc định không dùng) */
@@ -701,6 +702,12 @@ function poseBones(J, out) {
     const ua = N(el.clone().sub(sh)), fa = N(wr.clone().sub(el));
     const h = hingeOf(ua, fa, R.h0[i], R.ua0[i], qc);
     set(LB('ua', i), armFrame(sh, ua, h));
+    /* xoay cánh tay = nghiêng (đưa trục xương từ lúc nghỉ tới hướng mới theo cung ngắn nhất) + xoắn quanh trục xương.
+       Gốc delta bám đai vai nên chỉ nghiêng, gần như không xoắn; xoắn dồn dần xuống giữa cánh tay (uaA → uaB → ua) */
+    CL.decompose(_hp, _qa, _hs); const h00 = R.h0[i].clone().applyQuaternion(_qa).applyQuaternion(_q2.setFromUnitVectors(R.ua0[i].clone().applyQuaternion(_qa), ua));
+    h00.addScaledVector(ua, -h00.dot(ua)).normalize(); const tw = Math.atan2(ua.dot(h00.clone().cross(h)), h00.dot(h));
+    const FU0 = armFrame(sh, ua, h00);
+    set(LB('uaA', i), rotAbout(FU0, ua, tw * TWA)); set(LB('uaB', i), rotAbout(FU0, ua, tw * TWB));
     _ex[i] = DELT.k * sstep(rad(20), rad(90), elev);
     const FA = armFrame(el, fa, h);
     /* xoay cẳng tay (sấp/ngửa) để lòng bàn tay hướng đúng chỗ cầm */
@@ -744,7 +751,11 @@ function poseBones(J, out) {
       /* vai giữa: khối cứng xoay theo ~70% góc cánh tay so với đai vai (nằm chùm lên khớp vai thay vì bị ép dẹt trên đỉnh),
          co ngắn dọc trục + phình nhẹ quanh trục (giữ thể tích) theo góc dang */
       if (h[0] === 'shH') {
-        out[LB('clav', i)].decompose(_hp, _qa, _hs); out[LB('ua', i)].decompose(_hp, _qb, _hs);
+        [['shA', .25], ['shC', .75]].forEach(([b, k]) => {
+          out[LB('clav', i)].decompose(_hp, _qa, _hs); out[LB('uaA', i)].decompose(_hp, _qb, _hs);
+          out[LB(b, i)].compose(jp, _qa.slerp(_qb, k), _hs.set(S3, S3, S3)).multiply(_ht.makeTranslation(-R.sh[i].x, -R.sh[i].y, -R.sh[i].z));
+        });
+        out[LB('clav', i)].decompose(_hp, _qa, _hs); out[LB('uaA', i)].decompose(_hp, _qb, _hs);
         _qa.slerp(_qb, DELT.f);
         out[LB('delt', i)].compose(jp, _qa, _hs.set(S3, S3, S3)).multiply(_ht.makeTranslation(-R.sh[i].x, -R.sh[i].y, -R.sh[i].z)).multiply(R.deltS[i](_ex[i]));
       }

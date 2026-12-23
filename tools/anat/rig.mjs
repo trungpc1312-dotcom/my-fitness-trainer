@@ -11,7 +11,10 @@ export const HELP = ['shH', 'hipH', 'knH', 'elH'];
    Thêm vào CUỐI danh sách để chỉ số xương cũ không đổi. */
 export const FING = ['idx', 'mid', 'rng', 'lit', 'pol'];
 export const FBONES = FING.flatMap(f => [1, 2, 3].flatMap(k => [f + k + 'L', f + k + 'R']));
-export const BONES = ['torso', 'head', ...LIMB.map(b => b + 'L'), ...LIMB.map(b => b + 'R'), ...HELP.flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR', ...FBONES];
+export const UATW = ['uaAL', 'uaAR', 'uaBL', 'uaBR', 'shAL', 'shAR', 'shCL', 'shCR'];
+export const BONES = ['torso', 'head', ...LIMB.map(b => b + 'L'), ...LIMB.map(b => b + 'R'), ...HELP.flatMap(h => [h + 'L', h + 'R']), 'clavL', 'clavR', 'deltL', 'deltR', ...FBONES,
+  /* cánh tay trên chia mức xoắn (M3): uaA ≈ 1/4, uaB ≈ 5/8 góc xoay quanh trục xương cánh tay; 'ua' = xoay đủ;
+     shA/shC = 1/4 và 3/4 góc giữa đai vai và cánh tay (shH = 1/2) → da quanh vai chuyển từng bước ≤ 40°, không bị kéo dồn */ ...UATW];
 const B = (name, s) => BONES.indexOf(name + (s === 0 ? 'L' : 'R'));
 
 const r4 = v => v.map(x => +x.toFixed(4));
