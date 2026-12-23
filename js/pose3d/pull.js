@@ -365,7 +365,7 @@
       roles: R3, shadow: [-8, 2, 44, 24] },
     'vai|d': { pose: 'rd', start: 'b', side: 90, front: [-75, 30], tgt: V(0, 56, 4), R: 85, eq: ['px'],
       roles: { rdelt: 1, traps: 2, infra: 2 }, shadow: [0, 10, 42, 40] },
-    'vai|e': { pose: 'fp', start: 's', side: 90, front: [55, 25], tgt: V(0, 70, 6), R: 86, eq: ['px'],
+    'vai|e': { pose: 'fp', start: 's', side: 90, front: [-66, 20], tgt: V(0, 70, 6), R: 86, eq: ['px'],
       roles: { rdelt: 1, infra: 1, traps: 2 }, shadow: [0, 0, 34, 22] },
     'vai|f': Object.assign({}, H.CFG['vai|b'], { pose: 'lr', tgt: V(0, 70, 8), R: 85, front: undefined }),
     'lung|a': { pose: 'pu', start: 'b', side: 90, tgt: V(0, 119, -10), R: 101, eq: ['pullbar'], barY: BAR_Y, barZ: 0,
