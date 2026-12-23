@@ -53,8 +53,8 @@
   const box = (c, s, rx, m, hit) => ({ box: 1, c, s, rx: rx || 0, m: m || 'pad', hit });
 
   /* ---------- máy ---------- */
-  const PD = { seat: 35, pc: V(0, 43.3, 0), lean: -6 };          /* máy bướm */
-  const CP = { seat: 35, pc: V(0, 43.3, 0), lean: -12 };         /* máy đẩy ngực */
+  const PD = { seat: 33.6, pc: V(0, 43.3, 0), lean: -6 };          /* máy bướm */
+  const CP = { seat: 33.6, pc: V(0, 43.3, 0), lean: -12 };         /* máy đẩy ngực */
   const IN = { pc: V(0, 47.5, 0), lean: -60 };                   /* ghế dốc 30° */
   /* ghế + tựa lưng (hộp tĩnh, dụng cụ 'seat' của eq.js) */
   function seatBoxes(c) {
@@ -69,7 +69,7 @@
   }
   function inclineBoxes() {
     const { u, fw } = torso(IN.lean), pc = IN.pc, back = P(pc, u, 32, fw, -(9.1 + 3));
-    const top = pc.y - 9.9;
+    const top = pc.y - 11;
     return [
       { at: [back.x, back.y, back.z], s: [26, 82, 6], rx: IN.lean },
       { at: [0, top - 3, pc.z + 6], s: [26, 6, 32] },

@@ -11,20 +11,18 @@ test.setTimeout(150000);
 
 /* feet: 'floor' = đứng/ngồi trên sàn; 'plat' = trên bệ (check().foot bằng độ cao bệ, đo riêng);
    'hang' = treo xà (chân rời sàn, check().foot là độ cao chân — đo riêng).
-   lim: ngưỡng giãn da riêng. Khung da hiện có (js/fig3d.js) làm da nách giãn ~2,8–3,2 khi tay đưa quá đầu
-   (đẩy vai duỗi tay, treo xà, kéo xô ở trên, kéo cáp thẳng tay ở trên): tối đa 3,2 ở đẩy vai (như treo xà bung|c) và 3,11 ở 3 bài kia;
-   các bài khác giữ 2,5. */
+   Da vai: mọi bài ≤ 2,5 kể cả tay quá đầu (mục M3; trước đây 4 bài phải nới tới 3,1–3,2). */
 const EX = [
-  { tab: 'vai', id: 'vai|a', main: 'fdelt', name: 'Vai trước', feet: 'floor', lim: { shoulder: 3.2 }, dir: (A, B) => B.grip[0][1] - A.grip[0][1] > 15 && B.grip[0][1] > B.head[1] },
+  { tab: 'vai', id: 'vai|a', main: 'fdelt', name: 'Vai trước', feet: 'floor', dir: (A, B) => B.grip[0][1] - A.grip[0][1] > 15 && B.grip[0][1] > B.head[1] },
   { tab: 'vai', id: 'vai|c', main: 'sdelt', name: 'Vai giữa', feet: 'floor', dir: (A, B) => B.grip[0][1] - A.grip[0][1] > 30 && B.grip[0][0] > A.grip[0][0] + 30 },
   { tab: 'vai', id: 'vai|d', main: 'rdelt', name: 'Vai sau', feet: 'floor', dir: (A, B) => B.grip[0][0] - B.grip[1][0] > A.grip[0][0] - A.grip[1][0] + 40 && Math.abs(B.grip[0][2] - B.sh[0][2]) < 12 },
   { tab: 'vai', id: 'vai|e', main: 'rdelt', name: 'Vai sau', feet: 'floor', dir: (A, B) => A.grip[0][2] - B.grip[0][2] > 25 && Math.abs(B.el[0][1] - B.sh[0][1]) < 7 },
   { tab: 'vai', id: 'vai|f', main: 'sdelt', name: 'Vai giữa', feet: 'floor', dir: (A, B) => B.grip[0][1] - A.grip[0][1] > 25 },
-  { tab: 'lung', id: 'lung|a', main: 'lats', name: 'Cơ xô', feet: 'hang', lim: { shoulder: 3.11 }, dir: (A, B) => B.pc[1] - A.pc[1] > 25 && B.head[1] > B.barY },
+  { tab: 'lung', id: 'lung|a', main: 'lats', name: 'Cơ xô', feet: 'hang', dir: (A, B) => B.pc[1] - A.pc[1] > 25 && B.head[1] > B.barY },
   { tab: 'lung', id: 'lung|b', main: 'lats', name: 'Cơ xô', feet: 'floor', dir: (A, B) => B.grip[0][1] - A.grip[0][1] > 12 && B.grip[0][2] < A.grip[0][2] },
-  { tab: 'lung', id: 'lung|c', main: 'lats', name: 'Cơ xô', feet: 'floor', lim: { shoulder: 3.1 }, dir: (A, B) => A.grip[0][1] - B.grip[0][1] > 30 },
+  { tab: 'lung', id: 'lung|c', main: 'lats', name: 'Cơ xô', feet: 'floor', dir: (A, B) => A.grip[0][1] - B.grip[0][1] > 30 },
   { tab: 'lung', id: 'lung|d', main: 'traps', name: 'Cơ thang', feet: 'plat', dir: (A, B) => A.grip[0][2] - B.grip[0][2] > 20 },
-  { tab: 'lung', id: 'lung|e', main: 'lats', name: 'Cơ xô', feet: 'floor', lim: { shoulder: 3.1 }, dir: (A, B) => A.grip[0][1] - B.grip[0][1] > 40 },
+  { tab: 'lung', id: 'lung|e', main: 'lats', name: 'Cơ xô', feet: 'floor', dir: (A, B) => A.grip[0][1] - B.grip[0][1] > 40 },
   { tab: 'lung', id: 'lung|f', main: 'lowb', name: 'Cơ dựng sống', feet: 'plat', dir: (A, B) => B.head[1] - A.head[1] > 25 },
 ];
 const fig = (page, id) => page.locator(`figure.anim[data-a="${id}"]`);

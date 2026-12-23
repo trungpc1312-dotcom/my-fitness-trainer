@@ -8,6 +8,7 @@
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
   const SD = [1, -1];
   const HO = 9.2; /* khớp hông → mặt ghế khi ngồi (mông người có da) */
+  const SINK = 1.2; /* đùi, mông dày hơn sau khi đắp khối (M1): mặt ghế thấp xuống bấy nhiêu, người và máy giữ nguyên */
 
   /* hộp: tâm c, trục (x,y,z) đơn vị, kích thước s (cả cạnh); rx: nghiêng quanh X (độ) */
   const box = (c, s, o = {}) => {
@@ -245,7 +246,7 @@
   const PX = {
     /* ghế đẩy vai: đệm ngồi + tựa lưng ngả 10° + chân ghế */
     sp() {
-      const t = 34, bk = torso(-SPB), bc = P(V(0, t, 0), bk.u, 34, bk.fw, -12.5);
+      const t = 34 - SINK, bk = torso(-SPB), bc = P(V(0, 34, 0), bk.u, 34, bk.fw, -12.5);
       return [
         box(V(0, t - 3, 6), [34, 6, 34], { m: 'pad', solid: 1 }),
         box(bc, [32, 56, 6], { m: 'pad', rx: -SPB, solid: 1 }),
@@ -262,7 +263,7 @@
     },
     /* máy bay ngược: ghế, đệm ngực, cột, hai cần xoay quanh trục đứng trên đầu */
     rd(J) {
-      const t = 36, pz = J.pc.z + 23;
+      const t = 36 - SINK, pz = J.pc.z + 23;
       const out = [
         box(V(0, t - 3, 2), [30, 6, 30], { m: 'pad', solid: 1 }),
         box(V(0, (t - 6) / 2, 6), [6, t - 6, 6], { solid: 1 }),
@@ -299,8 +300,8 @@
     /* gập người kéo tạ đòn: không thêm (dùng 'bar') */
     /* máy kéo xô: ghế, đệm gối, cột sau lưng… ròng rọc trên cao, tay cầm chữ V */
     lp(J) {
-      const t = 36, py = 214, cz = J.pc.z + 64;
-      const kz = J.kn[0].z - 6, ky = Math.max(J.kn[0].y, J.kn[1].y) + 6.8 + 4;
+      const t = 36 - SINK, py = 214, cz = J.pc.z + 64;
+      const kz = J.kn[0].z - 6, ky = Math.max(J.kn[0].y, J.kn[1].y) + 7.6 + 4;
       return [
         box(V(0, t - 3, 6), [32, 6, 36], { m: 'pad', solid: 1 }),
         box(V(0, (t - 6) / 2, 6), [6, t - 6, 6], { solid: 1 }),
@@ -342,7 +343,7 @@
     /* ghế La Mã 45°: bệ chân, đệm gót, đệm hông, khung */
     be() {
       const pl = RC.plat, L = RC.leg, F = RC.lf;
-      const pad = P(V(0, pl + ANK, 0), L, RC.pad, F, 13.5);
+      const pad = P(V(0, pl + ANK, 0), L, RC.pad, F, 14);
       const heel = P(V(0, pl + ANK, 0), L, 12, F, -9.5);
       return [
         box(V(0, pl / 2, 2), [40, pl, 34], { m: 'plate', solid: 1 }),

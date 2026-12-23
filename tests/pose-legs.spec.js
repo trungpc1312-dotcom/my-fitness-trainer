@@ -29,11 +29,9 @@ const EX = [
 
 /* Giới hạn riêng (lý do): mô hình nâng đai vai theo góc tay và da nách/vai trước giãn nhiều khi tay đưa ra trước ≥ 80° hoặc qua đầu;
    quần đáy giãn khi một chân duỗi, một chân gập 90°. Đã chỉnh tư thế để giảm tối đa; còn lại cần sửa trong js/fig3d.js / mô hình. */
-const LIM = {
-  'bung|a': { shoulder: 2.75, shortsIn: 5.3 }, // bọ chết: hai tay thẳng lên trần (gập vai 80°) + một chân duỗi, một chân 90°
-  'bung|c': { shoulder: 3.2 },                 // treo xà: tay qua đầu
-  'bung|b': { shoulder: 2.55 },                // gập bụng cáp: khuỷu gập 130° đưa trước mặt, tay cạnh đầu
-  'bung|d': { shoulder: 2.85, grip: 4.1 },     // gập xoay cáp: tay chéo vai; hai tay chụm trên một cán nên trượt dọc cán ~3 đv
+const LIM = { /* da vai: mọi bài ≤ 2,5 từ mục M3 (trước phải nới tới 3,2) */
+  'bung|a': { shortsIn: 5.3 }, // bọ chết: một chân duỗi, một chân 90°
+  'bung|d': { grip: 4.1 },     // gập xoay cáp: hai tay chụm trên một cán nên trượt dọc cán ~3 đv
 };
 const fig = (page, id) => page.locator(`figure.anim[data-a="${id}"]`);
 async function open(page) {

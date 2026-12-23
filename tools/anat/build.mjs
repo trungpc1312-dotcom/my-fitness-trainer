@@ -615,7 +615,7 @@ const SK = compact(S.pos, skinIdx, SN, { si: SI, sw: SWf, gid: GID, fib: FIB, au
 
 /* quần: giữ nguyên vòng mép + viền gập (không giảm chi tiết, mép gấu trơn) */
 const shIdx = (() => {
-  const [o] = MS.simplifyWithAttributes(SH.idx, SH.posP, 3, new Float32Array(0), 0, [], SH.lock, SHORTS_TRIS * 3, 0.02, ['LockBorder']);
+  const [o] = MS.simplifyWithAttributes(SH.idx, SH.posP, 3, Float32Array.from(SH.seamd, d => Math.min(.02, d) / .02), 1, [.06], SH.lock, SHORTS_TRIS * 3, 0.02, ['LockBorder']);
   /* lỗ nhỏ còn sót (không phải 3 mép viền gập): lấp bằng quạt từ đỉnh có sẵn */
   const cnt = new Map(), key = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
   for (let t = 0; t < o.length; t += 3) for (let q = 0; q < 3; q++) { const k = key(o[t + q], o[t + (q + 1) % 3]); cnt.set(k, (cnt.get(k) || 0) + 1); }

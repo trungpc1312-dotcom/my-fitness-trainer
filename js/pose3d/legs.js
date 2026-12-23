@@ -56,7 +56,7 @@
   const FEET = [N(V(.12, 0, 1)), N(V(-.12, 0, 1))];
 
   /* ---------- máy / ghế (số đo dùng chung giữa tư thế và hình vẽ) ---------- */
-  const INC = { lean: -35, seat: 37, hip: 10 };          /* ghế dốc 55°: thân ngả 35°, mặt ghế ngồi cao 37 */
+  const INC = { lean: -35, seat: 36, hip: 11 };          /* ghế dốc 55°: thân ngả 35°, mặt ghế ngồi cao 36 */
   INC.pc = V(0, INC.seat + INC.hip, 0);
   const LP = { lean: -60, pc: V(0, 37.5, 0), D: N(V(0, 1, 1)), U: N(V(0, 1, -1)), seat: 26.5, plate: rad(28) }; /* máy đạp đùi 45°: lưng ngả, tựa lưng 30° so với sàn */
   const LE = { lean: -10, seat: 44, hip: 9.4 };  /* máy đá đùi */
