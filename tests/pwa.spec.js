@@ -61,7 +61,7 @@ test.describe('service worker', () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator('.tabin button')).toHaveCount(7);
-    await expect(page.locator('#v-nguc figure.anim').first()).toBeVisible();
+    await expect(page.locator('.view:not([hidden]) figure.anim').first()).toBeVisible();
     await page.locator('.tabin button[data-go="chan"]').click();
     await expect(page.locator('#v-chan figure.anim').first()).toBeVisible();
     await context.setOffline(false);

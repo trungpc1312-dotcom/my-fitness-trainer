@@ -121,13 +121,13 @@ test.describe('E. Đổi bài thay thế', () => {
     const origW = await c.locator('[data-w="b-2"]').textContent();
     await pickFirstAlt(page, '#n-b');
     await expect(c.locator('h3')).not.toHaveText(orig);
-    await expect(c.locator('details')).toBeHidden();
+    await expect(c.locator('details:not(.lnote)')).toBeHidden();
     await c.getByRole('button', { name: 'Đổi bài' }).click();
     await c.locator('.swp button[data-alt=""]').click();
     await expect(c.locator('h3')).toHaveText(orig);
     await expect(c.locator('ul.form li').first()).toHaveText(origForm);
     await expect(c.locator('[data-w="b-2"]')).toHaveText(origW);
-    await expect(c.locator('details')).toBeVisible();
+    await expect(c.locator('details:not(.lnote)')).toBeVisible();
     await expect(c.locator('.swp')).toBeHidden();
     expect(await page.evaluate(() => window.MFT.load('swap')['nguc.b'])).toBeUndefined();
     // không còn chữ hình bài gốc

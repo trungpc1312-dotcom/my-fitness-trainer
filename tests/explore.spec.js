@@ -262,7 +262,7 @@ test('[đã sửa BUG-05] "Buổi mới" bỏ đánh dấu set nhưng bản ghi 
   const row = page.locator('#n-b .lr[data-i="2"]');
   await row.locator('button.set').click();
   await page.locator('#tskip').click();
-  await page.locator('#v-nguc .reset').click();
+  await page.locator('#v-nguc .reset').click(); await page.locator('#v-nguc .rcy').click();
   await expect(row.locator('button.set')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#v-nguc .ptxt')).toHaveText(/^0\//);
   await row.scrollIntoViewIfNeeded();

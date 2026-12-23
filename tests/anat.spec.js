@@ -61,7 +61,7 @@ test('13: hình là cơ thể giải phẫu; nhìn từ sau thấy cơ thang, c�
     expect(v.top, s.id + ' cơ xô không tạo chữ V').toBeGreaterThan(v.bottom * 1.3);
   }
   // ghi nguồn mô hình, chữ ≥ 12px
-  const c = fig(page, SAMPLES[2].id).locator('.f3c');
+  const c = page.locator('#bk p', { hasText: 'BodyParts3D' }); await c.scrollIntoViewIfNeeded();
   await expect(c).toBeVisible();
   await expect(c).toContainText('BodyParts3D');
   expect(parseFloat(await c.evaluate(e => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);

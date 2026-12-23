@@ -83,7 +83,7 @@ test('"Buổi mới" sau khi đổi bài xoá cả set đã ghi ở bài gốc (
   await tap(page, '#n-a', 0, '25', '15');
   await tap(page, '#n-a', 1, '25', '15');
   await pickAlt(page, '#n-a', 'Ép cáp ngang ngực');
-  await page.locator('#v-nguc .reset').click();
+  await page.locator('#v-nguc .reset').click(); await page.locator('#v-nguc .rcy').click();
   await expect(page.locator('#v-nguc .ptxt')).toHaveText(/^0\//);
   const log = await page.evaluate(() => window.MFT.load('log'));
   expect(log['nguc.a'], 'Buổi mới phải xoá set hôm nay').toBeUndefined();
@@ -99,7 +99,7 @@ test('đổi bài, tick ở bài thay, tải lại trang: vẫn bài thay, nút 
   await expect(row(page, '#n-d', 0).locator('input.lkg')).toHaveValue('30');
   await expect(row(page, '#n-d', 0).locator('.ltag')).toHaveText('hôm nay');
   // Buổi mới khi đang ở bài thay xoá đúng khoá bài thay
-  await page.locator('#v-nguc .reset').click();
+  await page.locator('#v-nguc .reset').click(); await page.locator('#v-nguc .rcy').click();
   const log = await page.evaluate(() => window.MFT.load('log'));
   expect(log['nguc.d~cap-mot-tay']).toBeUndefined();
   // sang ngày khác: bài gốc, nút tắt
@@ -133,7 +133,7 @@ test('đổi bài khi đang ở Chế độ tập: nút ≥44px, ô đủ số s
   expect(await hscroll(page)).toBeLessThanOrEqual(0);
   await page.locator('#gymbtn').click();
   await expect(card.locator('ul.form li').first()).toBeVisible();
-  await expect(card.locator('details')).toBeHidden(); // "Lỗi hay gặp" của bài gốc bị ẩn
+  await expect(card.locator('details:not(.lnote)')).toBeHidden(); // "Lỗi hay gặp" của bài gốc bị ẩn
 });
 
 test('đổi bài khi hình đang phóng to: hình vẫn chạy, nút Đóng còn, không tràn ngang', async ({ page }) => {

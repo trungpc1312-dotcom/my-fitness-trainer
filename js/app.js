@@ -743,14 +743,14 @@ VIEWS.forEach(V=>{
 <div class="min">${e.t}'<small>${e.d} phút</small></div>
 <div><h3>${e.k==='s'?'':e.id.toUpperCase()+' · '}${e.n}</h3><p class="tag">${e.tag}</p>
 <div class="meta">${e.ld?`<span class="mw">Tạ <b data-mw="${e.id}"></b></span>`:''}${e.meta.map(m=>`<span>${m[0]} <b>${m[1]}</b></span>`).join('')}</div>
-${e.why?`<p class="why">${e.why}</p>`:''}
 ${figHtml(V.key,e,P)}
 <div class="breath"><div><b>Hít vào</b>${e.bin}</div><div><b>Thở ra</b>${e.bout}</div></div>
-<ul class="form">${e.form.map(f=>`<li>${f}</li>`).join('')}</ul>${badHtml(V.key,e)}
-${e.err.length?`<details><summary>Lỗi hay gặp</summary><ul>${e.err.map(x=>`<li>${x[0]} <i>→ ${x[1]}</i></li>`).join('')}</ul></details>`:''}
 ${e.safe?`<p class="safe">${e.safe}</p>`:''}
 <div class="track">${e.sets.map((s,i)=>`<button type="button" class="set${i<(e.warm||0)?' w':''}" data-ex="${e.id}" data-i="${i}" aria-pressed="false">${s}<small data-w="${e.id}-${i}"></small></button>`).join('')}
-</div>${e.ln?`<p class="lnote">${e.ln}</p>`:''}
+</div>${e.ln?`<details class="lnote"><summary>Cách tính mức tạ</summary><p>${e.ln}</p></details>`:''}
+${e.why?`<p class="why">${e.why}</p>`:''}
+<ul class="form">${e.form.map(f=>`<li>${f}</li>`).join('')}</ul>${badHtml(V.key,e)}
+${e.err.length?`<details><summary>Lỗi hay gặp</summary><ul>${e.err.map(x=>`<li>${x[0]} <i>→ ${x[1]}</i></li>`).join('')}</ul></details>`:''}
 </div></article>`).join('');
  V.paintLoad=()=>{const a=V.args();V.show(a);EX.forEach(e=>{if(!e.ld)return;const L=V.ld(e,a);L.forEach((v,i)=>{const el=q(`[data-w="${e.id}-${i}"]`);if(el)el.textContent=v});const m=q(`[data-mw="${e.id}"]`);if(m){const v=L[e.warm||0]||L[0];m.textContent=v;m.parentNode.firstChild.textContent=/kg/.test(v)?'Tạ ':'Mức '}});const cs=q('.csum');if(cs)cs.textContent=V.sum?V.sum(a):`${vn(bwOf())} kg`};
  V.paintLoad();
@@ -772,7 +772,11 @@ ${e.safe?`<p class="safe">${e.safe}</p>`:''}
   if(ev.target.classList.contains('bw')){document.querySelectorAll('.bw').forEach(i=>{if(i!==ev.target)i.value=ev.target.value});save('gym-bw',{bw:ev.target.value.slice(0,8)})}
   save('nguc60-calc',{bk:$('#n-bk').value.slice(0,8),br:$('#n-br').value.slice(0,8)});save('bung20-calc',{ck:$('#b-ck').value.slice(0,8)});save('taysau15-calc',{pd:$('#t-pd').value.slice(0,8)});save('vai40-calc',{sp:$('#v-sp').value.slice(0,8)});save('taytruoc15-calc',{c:$('#tt-c').value.slice(0,8)});save('chan60-calc',{sq:$('#c-sq').value.slice(0,8)});save('lung60-calc',{row:$('#l-row').value.slice(0,8),pu:$('#l-pu').value.slice(0,4)});
   VIEWS.forEach(x=>x.paintLoad&&x.paintLoad())});
- q('.reset').addEventListener('click',()=>{document.dispatchEvent(new CustomEvent('mft:reset',{detail:{view:V.key}}));for(const k in done){if(k==='_d'||!Array.isArray(done[k]))continue;done[k].forEach((on,i)=>{if(on)document.dispatchEvent(new CustomEvent('mft:set',{detail:{view:V.key,ex:k,i,done:false,btn:null}}))})}for(const k in done)delete done[k];done._d=TODAY;save(V.store+'-done',done);paint();stop()});
+ const reset=()=>{document.dispatchEvent(new CustomEvent('mft:reset',{detail:{view:V.key}}));for(const k in done){if(k==='_d'||!Array.isArray(done[k]))continue;done[k].forEach((on,i)=>{if(on)document.dispatchEvent(new CustomEvent('mft:set',{detail:{view:V.key,ex:k,i,done:false,btn:null}}))})}for(const k in done)delete done[k];done._d=TODAY;save(V.store+'-done',done);paint();stop()};
+ /* B: "Buổi mới" xoá số kg × rep hôm nay → đã ghi gì thì hỏi lại tại chỗ; tính cả set ghi ở bài thay đang không hiện */
+ const rc=q('.rcf'),nDone=()=>{const L=load('log');let a=0,b=0;for(const k in done)if(Array.isArray(done[k]))a+=done[k].filter(Boolean).length;for(const k in L)if(k.indexOf(V.key+'.')===0&&L[k][TODAY])b+=L[k][TODAY].filter(Boolean).length;return Math.max(a,b)};
+ q('.reset').addEventListener('click',()=>{const n=nDone();if(!n){reset();return}rc.querySelector('p').textContent=`Xoá ${n} set đã ghi hôm nay? Không lấy lại được.`;rc.hidden=false;rc.querySelector('.rcn').focus({preventScroll:true})});
+ rc.querySelector('.rcy').addEventListener('click',()=>{rc.hidden=true;reset()});rc.querySelector('.rcn').addEventListener('click',()=>{rc.hidden=true});
  DONE[V.key]={set:(ex,i,on)=>{const a=done[ex]||(done[ex]=[]);a[i]=!!on;save(V.store+'-done',done);paint()}};
 });
 
@@ -781,7 +785,12 @@ $('#tskip').addEventListener('click',stop);
 
 document.querySelectorAll('.week[data-hl]').forEach(w=>{const h=w.dataset.hl.split(',');w.innerHTML=WEEK.map(d=>`<div${h.includes(d[0])?' class="k"':''}><b>${d[0]}</b>${d[1]}</div>`).join('')});
 /* các tab: #nguc #vai #taysau #lung #taytruoc #chan #bung */
-const route=()=>{const h=location.hash.slice(1),v=['bung','taysau','vai','taytruoc','lung','chan'].includes(h)?h:'nguc';
+/* C: mở app không kèm #tab → cùng ngày thì về tab đang xem, ngày mới thì theo lịch tuần (WEEK), Chủ nhật giữ tab gần nhất.
+   Chế độ test luôn mở Ngực, trừ khi có &auto. */
+const TABS=['nguc','bung','taysau','vai','taytruoc','lung','chan'],AUTO=!TEST||/[?&]auto\b/.test(location.search);
+const homeTab=()=>{if(!AUTO)return 'nguc';const l=load('tab'),ok=TABS.includes(l.v);if(ok&&l.d===TODAY)return l.v;
+ const [y,m,d]=TODAY.split('-').map(Number);return ['','nguc','lung','vai','chan','nguc','taytruoc'][new Date(y,m-1,d).getDay()]||(ok?l.v:'nguc')};
+const route=()=>{const h=location.hash.slice(1),v=TABS.includes(h)?h:homeTab();if(AUTO&&TABS.includes(h))save('tab',{v:h,d:TODAY});
  document.querySelectorAll('.view').forEach(el=>{el.hidden=el.dataset.view!==v});
  document.querySelectorAll('.tabin button').forEach(b=>{const on=b.dataset.go===v;b.setAttribute('aria-selected',on);if(on){const t=b.parentNode;if(t.scrollTo)t.scrollTo({left:b.offsetLeft-t.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})}});fade()};
 document.querySelector('.tabin').addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(!b)return;

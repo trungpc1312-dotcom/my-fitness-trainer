@@ -1042,6 +1042,8 @@ function init() {
     cr.style.cssText = 'margin:4px 0 0;font:400 12px/1.35 "Be Vietnam Pro",system-ui,sans-serif;color:var(--mute)';
     cr.textContent = 'Mô hình cơ: BodyParts3D © DBCLS, CC BY 4.0';
     fig.querySelector('.sv').after(wrap); wrap.after(bar); bar.after(cr);
+    /* E: Tạm dừng / Xem chậm nằm chung hàng với nút góc nhìn */
+    const act = fig.querySelector('.actl'); if (act) bar.insertBefore(act, bar.querySelector('.f3t'));
     const F = { id, fig, a, cfg, stage, wrap, lab, bar, cr, vw, vw0, frames: 0, ms: 0, dirty: true, vis: false, lastK: -1,
       cam: { yaw: preset(cfg, cfg.start), pitch: 12 }, anim: null, w: 0, h: 0 };
     API.figs[id] = F; list.push(F);
@@ -1179,7 +1181,7 @@ function init() {
       return true;
     } catch (e) { fallback(); return false; }
   }
-  function fallback() { on = false; API.supported = false; list.forEach(x => { x.fig.classList.remove('is3d'); x.fig.dataset.f3 = 'off'; x.bar.hidden = true; x.cr.hidden = true; x.vw.textContent = x.vw0; }); }
+  function fallback() { on = false; API.supported = false; list.forEach(x => { const act = x.bar.querySelector('.actl'); if (act) x.stage.after(act); x.fig.classList.remove('is3d'); x.fig.dataset.f3 = 'off'; x.bar.hidden = true; x.cr.hidden = true; x.vw.textContent = x.vw0; }); }
   function resize(F) {
     const w = F.wrap.clientWidth, h = F.wrap.clientHeight;
     if (!w || !h || (w === F.w && h === F.h)) return;
