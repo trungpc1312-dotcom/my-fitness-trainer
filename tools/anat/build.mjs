@@ -314,6 +314,8 @@ for (let i = 0; i < nv; i++) {
 if (!process.env.NOBULK) { bulk({ pos: S.pos, nrm: SN, A, J, arm: partOf(ARMRE), leg: partOf(/^(th|sn|foot|hipH|knH)/) }); smoothField(S.pos, 3, A, 40, .5, WMASK);
   /* mép sau vách nách (cơ xô phình sát vách): là phẳng nếp gấp */
   smoothField(S.pos, 3, A, 80, .5, Float32Array.from({ length: nv }, (_, i) => TAG[i] >= 0 && TAG[i] < .5 ? 1 - ss(.025, .055, Math.hypot(Math.abs(S.pos[i * 3]) - .157, S.pos[i * 3 + 1] - 1.23, S.pos[i * 3 + 2] + .068)) : 0));
+  /* hai góc đỉnh vách nách (trước, sau): chỗ tay – thân – vách gặp nhau hay xoăn thành nếp khi giơ tay → là phẳng */
+  for (const [x, y, z] of [[.163, 1.287, -.09], [.169, 1.28, .012]]) smoothField(S.pos, 3, A, 60, .5, Float32Array.from({ length: nv }, (_, i) => 1 - ss(.012, .032, Math.hypot(Math.abs(S.pos[i * 3]) - x, S.pos[i * 3 + 1] - y, S.pos[i * 3 + 2] - z))));
   SN = normals(S.pos, S.idx); log('đắp khối cơ'); }
 /* màu môi, lông mày (theo mô hình mặt) */
 const FP = facePaint(S.pos, FM, LIPG), LIP = FP.lip;
@@ -351,6 +353,14 @@ for (let i = 0; i < nv; i++) {
   for (let i = 0; i < nv; i++) if (kA.has(GID[i])) { let a = 0; for (const j of armB) a += W[i * NB + j]; if (a < .72) GID[i] = gSkin; } }
 /* bờ ngoài cơ xô chạy chéo từ nách xuống mào chậu (chữ V); phần ngoài đường này là cơ chéo bụng (dưới) và sườn */
 { const gL = keys.indexOf('lats'); for (let i = 0; i < nv; i++) { const y = S.pos[i * 3 + 1]; if (GID[i] === gL && y < 1.2 && Math.abs(S.pos[i * 3]) > .085 + Math.max(0, y - 1.02) * .5) GID[i] = y < 1.09 ? gAbs : gSkin; } }
+/* mép cơ xô gợn theo tam giác lưới cơ gốc: khuếch tán riêng vùng xô ~1 cm, lấy đường 0,5; đỉnh rời vùng nhận nhãn láng giềng */
+{
+  const gL = keys.indexOf('lats'), F = Float32Array.from(GID, g => g === gL ? 1 : 0), G0 = GID.slice(), free = new Set(['abs', 'serr', 'skin'].map(k => keys.indexOf(k)));
+  smoothField(F, 1, A, 90, .5); const TL = .42, todo = [];
+  for (let i = 0; i < nv; i++) { if (G0[i] !== gL && F[i] > TL && free.has(G0[i])) GID[i] = gL; else if (G0[i] === gL && F[i] <= TL) { GID[i] = 255; todo.push(i); } }
+  for (let it = 0; it < 200 && todo.some(i => GID[i] === 255); it++) { const H = GID.slice(); for (const i of todo) { if (GID[i] !== 255) continue; const c = new Map(); for (let j = A.off[i]; j < A.off[i + 1]; j++) { const g = GID[A.nb[j]]; if (g !== 255 && g !== gL) c.set(g, (c.get(g) || 0) + 1); } let b = 255, bv = 0; for (const [g, v] of c) if (v > bv) { bv = v; b = g; } H[i] = b; } GID.set(H); }
+  for (const i of todo) if (GID[i] === 255) GID[i] = gL;
+}
 const RG = smoothRegions(GID, A, S.pos, { its: 60, maxD: DMAX, bias: { [keys.indexOf('lats')]: i => 0.2 * ss(1.12, 1.2, S.pos[i * 3 + 1]) - 0.06 * (1 - ss(1.0, 1.08, S.pos[i * 3 + 1])) } }), RD = RG.D, T4 = top4(RG.Phi, nv);
 for (let i = 0; i < nv; i++) { if (SDC[i] < 0) GID[i] = gChest; else if (SDF[i] < 0) GID[i] = gFd; else if (GID[i] === gChest || GID[i] === gFd) GID[i] = gSkin; }
 log('biên vùng cơ mượt');
@@ -440,7 +450,7 @@ log('bụng, eo, trọng số, môi, biên cơ');
 const keepTri = [];
 { const f = regF(S.pos, 0.014, 0.045), f0 = regF(S.pos, 0, 0);
   /* da trong đáy quần sát đường giữa (vải ở đây trộn trọng số hai đùi): bỏ luôn tới mép gấu để da không trồi qua vải khi dạng chân */
-  const crotch = t => { let x = 0, y = 0; for (let k = 0; k < 3; k++) { x += Math.abs(S.pos[S.idx[t + k] * 3]) / 3; y += S.pos[S.idx[t + k] * 3 + 1] / 3; } const z = S.pos[S.idx[t] * 3 + 2]; return x < (z > 0 ? 0.08 : 0.04) && y > 0.68 && y < 0.88 && f0[S.idx[t]] > .03 && f0[S.idx[t + 1]] > .03 && f0[S.idx[t + 2]] > .03; };
+  const crotch = t => { let x = 0, y = 0; for (let k = 0; k < 3; k++) { x += Math.abs(S.pos[S.idx[t + k] * 3]) / 3; y += S.pos[S.idx[t + k] * 3 + 1] / 3; } const z = S.pos[S.idx[t] * 3 + 2]; const e = z > -.02 ? .014 : .03; return x < (z > 0 ? 0.115 : 0.05) && y > 0.66 && y < 0.88 && f0[S.idx[t]] > e && f0[S.idx[t + 1]] > e && f0[S.idx[t + 2]] > e; };
   for (let t = 0; t < S.idx.length; t += 3) if (!(f[S.idx[t]] > 0 && f[S.idx[t + 1]] > 0 && f[S.idx[t + 2]] > 0) && !crotch(t)) keepTri.push(S.idx[t], S.idx[t + 1], S.idx[t + 2]); }
 let SH;
 {
@@ -475,7 +485,9 @@ let SH;
     }
     smoothField(wm.pos, 3, A0, 3, .5, mk);
     /* đáy quần: căng phẳng, không nhọn */
-    smoothField(wm.pos, 3, A0, 90, .5, Float32Array.from(mk, (m, i) => m * (1 - ss(0.03, 0.075, Math.abs(wm.pos[i * 3]))) * (1 - ss(0.89, 0.95, wm.pos[i * 3 + 1]))));
+    smoothField(wm.pos, 3, A0, 90, .5, Float32Array.from(mk, (m, i) => m * (1 - ss(0.03, 0.075, Math.abs(wm.pos[i * 3]))) * (1 - ss(0.89, 0.95, wm.pos[i * 3 + 1])) * (1 - ss(-.045, -.012, hemP(v3(wm.pos, i))))));
+    /* gấu trong đùi: đẩy vải ra ngoài da lần cuối để da không trồi qua mép */
+    for (let it = 0; it < 3; it++) { for (let i = 0; i < wm.pos.length / 3; i++) { const p = v3(wm.pos, i); if (hemP(p) < -.07 || Math.abs(p[0]) > .2 || p[2] < -.04) continue; const q = col.query(p[0], p[1], p[2], () => true, 3); if (!q) continue; const nm = [0, 0, 0]; for (let e = 0; e < 3; e++) { const v = col.vid[q.t * 3 + e]; for (let c = 0; c < 3; c++) nm[c] += nrmP[v * 3 + c] * q.b[e]; } const l = Math.hypot(...nm) || 1, d = p.reduce((a, x, c) => a + (x - q.p[c]) * nm[c] / l, 0), off = .7 * offOf(p); if (d < off) for (let c = 0; c < 3; c++) wm.pos[i * 3 + c] += nm[c] / l * (off - d); } smoothField(wm.pos, 3, A0, 2, .5, Float32Array.from(mk, (m, i) => m * ss(-.09, -.06, hemP(v3(wm.pos, i))) * ss(-.05, -.03, wm.pos[i * 3 + 2]))); }
     /* hướng tam giác ra ngoài */
     const N0 = normals(wm.pos, wm.idx); let sg = 0; for (let i = 0; i < wm.pos.length / 3; i++) { const p = v3(wm.pos, i), q = col.query(p[0], p[1], p[2], () => true, 3); if (q) for (let c = 0; c < 3; c++) sg += N0[i * 3 + c] * (p[c] - q.p[c]); }
     if (sg < 0) for (let t = 0; t < wm.idx.length; t += 3) { const x = wm.idx[t + 1]; wm.idx[t + 1] = wm.idx[t + 2]; wm.idx[t + 2] = x; } }
@@ -490,7 +502,7 @@ let SH;
     for (let e = 0; e < 3; e++) { const v = col.vid[q.t * 3 + e], w = q.b[e]; for (let c = 0; c < 3; c++) { base[i * 3 + c] += S.pos[v * 3 + c] * w; baseN[i * 3 + c] += SN0[v * 3 + c] * w; } for (let b = 0; b < NB; b++) Wd[i * NB + b] += W[v * NB + b] * w; }
   }
   smoothField(Wd, NB, A2, 8, .5);
-  smoothField(Wd, NB, A2, 1200, .5, Float32Array.from({ length: n }, (_, i) => (1 - ss(0.07, 0.15, Math.abs(SH.pos[i * 3]))) * (1 - ss(0.9, 0.98, SH.pos[i * 3 + 1]))));
+  smoothField(Wd, NB, A2, 1200, .5, Float32Array.from({ length: n }, (_, i) => (1 - ss(0.07, 0.15, Math.abs(SH.pos[i * 3]))) * (1 - ss(0.9, 0.98, SH.pos[i * 3 + 1])) * (1 - .9 * ss(-.05, -.012, hemP(v3(SH.pos, i))) * ss(.012, .045, SH.pos[i * 3 + 2]))));
   log('quần: vải', n, 'đỉnh');
   /* khoảng cách trên mặt vải tới mép gần nhất (cạp/gấu): đường may, cạp chun */
   const SEAM = new Float32Array(n).fill(1);
@@ -559,6 +571,19 @@ let SH;
     const row = []; for (let b = 0; b < NB; b++) if (WdF[i * NB + b] > 1e-4) row.push([b, WdF[i * NB + b]]);
     row.sort((a, b) => b[1] - a[1]); const top = row.slice(0, 4), s = top.reduce((a, e) => a + e[1], 0) || 1;
     for (let k = 0; k < 4; k++) { SH.si[i * 4 + k] = top[k] ? top[k][0] : 0; SH.sw[i * 4 + k] = top[k] ? top[k][1] / s : 0; }
+  }
+  /* da đùi ngay dưới gấu đi theo vải (trọng số vải, nhạt dần trong 6 cm, để số đo giữa đùi không đổi): vải trong đùi mềm hơn da, nếu da giữ trọng số riêng thì trồi qua gấu */
+  {
+    const g = new TriGrid([{ pos: SH.pos, nrm: normals(SH.pos, SH.idx), idx: SH.idx }], 0.02); let c = 0;
+    for (let i = 0; i < nv; i++) {
+      const p = v3(PP, i); if (isArm[i] || p[1] < .5 || p[1] > .9) continue;
+      const k = (1 - Math.max(0, Math.min(1, (hemP(p) - .008) / .056))) ** 2 * ss(-.06, -.03, p[2]); if (k <= 0) continue;
+      const q = g.query(p[0], p[1], p[2], t => SH.pos[g.vid[t * 3] * 3] * p[0] >= 0, 9); if (!q || q.d > .17) continue;
+      const row = []; for (let b = 0; b < NB; b++) { let w = W[i * NB + b] * (1 - k); for (let e = 0; e < 3; e++) w += k * q.b[e] * WdF[g.vid[q.t * 3 + e] * NB + b]; W[i * NB + b] = w; if (w > 1e-4) row.push([b, w]); }
+      row.sort((x, y) => y[1] - x[1]); const top = row.slice(0, 4), t = top.reduce((x, e) => x + e[1], 0) || 1; for (let j = 0; j < 4; j++) { SI[i * 4 + j] = top[j] ? top[j][0] : 0; SWf[i * 4 + j] = top[j] ? top[j][1] / t : 0; }
+      S.pos.set(bwd(p, blend(b => { const e = top.find(x => x[0] === b); return e ? e[1] : 0; })), i * 3); c++; /* giữ đúng chỗ dưới vải ở tư thế dang chân */
+    }
+    log('da theo gấu quần', c, 'đỉnh');
   }
   SH.posP = SH.pos.slice(); /* giảm chi tiết đo ở tư thế dang chân (đáy quần không bị nén) */
   /* đưa về tư thế nghỉ */
@@ -643,7 +668,7 @@ for (let i = 0; i < SH.pos.length / 3; i++) { SHAUX[i * 4 + 1] = qd(SH.rd[i]); S
 const SQ = compact(SH.pos, shIdx, SH.nrm, { si: SH.si, sw: SH.sw, gid: SH.gid, fib: SH.fib, aux: SHAUX, aux2: SHAUX2, lab4: SH.lab4, phi4: SH.phi4 });
 /* đỉnh da gần nhất dưới mỗi đỉnh quần (để kiểm quần không xuyên da) */
 const skG = new TriGrid([{ pos: SK.pos, nrm: SK.nrm, idx: SK.idx }], 0.02), SQB = new Uint16Array(SQ.pos.length / 3);
-for (let i = 0; i < SQB.length; i++) { const p = v3(SQ.pos, i), h = skG.query(p[0], p[1], p[2], () => true, 4) || skG.query(p[0], p[1], p[2], () => true, 12); if (h) { let b = 0; for (let k = 1; k < 3; k++) if (h.b[k] > h.b[b]) b = k; SQB[i] = skG.vid[h.t * 3 + b]; } }
+for (let i = 0; i < SQB.length; i++) { const p = v3(SQ.pos, i), same = t => SK.pos[skG.vid[t * 3] * 3] * p[0] >= 0 || p[1] > .9, h = skG.query(p[0], p[1], p[2], same, 4) || skG.query(p[0], p[1], p[2], same, 12); /* cùng một đùi: ống quần không so với da đùi bên kia */ if (h) { let b = 0; for (let k = 1; k < 3; k++) if (h.b[k] > h.b[b]) b = k; SQB[i] = skG.vid[h.t * 3 + b]; } }
 log('da', SK.idx.length / 3, 'quần', SQ.idx.length / 3);
 
 /* ---------- 6. tóc, tai, mắt ---------- */

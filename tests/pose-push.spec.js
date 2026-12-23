@@ -16,6 +16,9 @@ const EX = [
   { id: 'nguc|c', main: 'chest', name: 'Ngực lớn', view: 'f' },
   { id: 'nguc|d', main: 'chest', name: 'Ngực lớn', view: 'f' },
   { id: 'nguc|e', main: 'chest', name: 'Ngực lớn', view: 'f' },
+  { id: 'taysau|a', main: 'tri', name: 'Tay sau', view: 'b' },
+  { id: 'taysau|b', main: 'tri', name: 'Tay sau', view: 's' },
+  { id: 'taysau|c', main: 'tri', name: 'Tay sau', view: 's' },
 ];
 /* ngưỡng giãn da vai riêng từng bài (nếu cần); mặc định 2,5 */
 const SHOULDER = {};
@@ -90,7 +93,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dist = (a, b) => Math.hypot(...sub(a, b));
 const spread = g => Math.abs(g[0][0] - g[1][0]);
 
-test('22: 5 bài ngực có hình 3D, check() đạt, không NaN qua 21 pha', async ({ page }) => {
+test('22: 8 bài đẩy có hình 3D, check() đạt, không NaN qua 21 pha', async ({ page }) => {
   const { errs, gl } = await open(page);
   test.skip(!gl, 'không có WebGL');
   for (const s of EX) {
@@ -134,6 +137,7 @@ test('22: động tác A → B đúng hướng, đúng kỹ thuật', async ({ p
   const P = {};
   for (const s of EX) P[s.id] = await poses(page, s.id);
   const A = id => P[id][0], B = id => P[id][20];
+  const elMove = id => Math.max(...P[id].map(q => Math.max(dist(q.el[0], P[id][0].el[0]), dist(q.el[1], P[id][0].el[1]))));
 
   // Ngực a — ép máy bướm: mở ngang thân → hai tay gặp trước ngực, cùng độ cao, khuỷu hơi cong
   let a = A('nguc|a'), b = B('nguc|a');
@@ -167,9 +171,35 @@ test('22: động tác A → B đúng hướng, đúng kỹ thuật', async ({ p
   { const r = dist(b.sh[0], b.wr[0]) / (20.75 + 19.27); expect(r).toBeGreaterThan(0.9); expect(r).toBeLessThan(0.995); }
 
   expect(errs).toEqual([]);
+
+  // Tay sau a — đẩy cáp xuống: khuỷu cố định sát sườn; cẳng tay cao hơn song song sàn → duỗi xuống, tách dây ra hai bên đùi
+  a = A('taysau|a'); b = B('taysau|a');
+  expect(elMove('taysau|a')).toBeLessThan(3);
+  expect(a.wr[0][1]).toBeGreaterThan(a.el[0][1]);
+  expect(b.grip[0][1]).toBeLessThan(b.el[0][1] - 20);
+  expect(spread(b.grip)).toBeGreaterThan(spread(a.grip) + 10);
+  expect(Math.abs(a.el[0][0])).toBeLessThan(20);
+
+  // Tay sau b — duỗi qua đầu: bắp tay cạnh đầu đứng yên; tay gập sau đầu → duỗi ra trước theo hướng bắp tay
+  a = A('taysau|b'); b = B('taysau|b');
+  expect(elMove('taysau|b')).toBeLessThan(3);
+  expect(a.el[0][1]).toBeGreaterThan(a.sh[0][1] + 8); // bắp tay giơ cao cạnh đầu
+  expect(dist(a.el[0], a.head)).toBeLessThan(22);
+  expect(180 - deg(sub(a.sh[0], a.el[0]), sub(a.wr[0], a.el[0]))).toBeGreaterThan(100);
+  expect(180 - deg(sub(b.sh[0], b.el[0]), sub(b.wr[0], b.el[0]))).toBeLessThan(20);
+  expect(Math.abs(a.an[0][2] - a.an[1][2])).toBeGreaterThan(15);
+
+  // Tay sau c — nằm duỗi tay: cánh tay nghiêng về phía đầu, đứng yên; tạ xuống hai bên đầu ngang tai → duỗi lên
+  a = A('taysau|c'); b = B('taysau|c');
+  expect(elMove('taysau|c')).toBeLessThan(3);
+  expect(b.grip[0][1] - a.grip[0][1]).toBeGreaterThan(25);
+  expect(a.grip[0][2]).toBeLessThan(a.head[2] + 4); // tạ ngang/sau tai
+  expect(Math.abs(a.grip[0][0])).toBeGreaterThan(11);
+  for (const q of P['taysau|c']) expect(q.el[0][2]).toBeLessThan(q.sh[0][2] - 2); // khuỷu hơi về phía đầu
+  expect(errs).toEqual([]);
 });
 
-test('23: chạm cơ chính của 5 bài ngực hiện tên + "cơ chính"', async ({ page }) => {
+test('23: chạm cơ chính của 8 bài đẩy hiện tên + "cơ chính"', async ({ page }) => {
   const { errs, gl } = await open(page);
   test.skip(!gl, 'không có WebGL');
   for (const s of EX) {
@@ -253,7 +283,7 @@ test('24: tư thế 5 bài Ngực ở đầu/cuối động tác (mục 1–3) v
   expect(abd).toBeGreaterThan(45); expect(abd).toBeLessThan(65);
   // 4. Bàn tay ôm tay cầm
   test.skip(!gl, 'không có WebGL');
-  for (const id of ['nguc|a', 'nguc|b', 'nguc|c', 'nguc|d', 'nguc|e']) {
+  for (const id of EX.map(e => e.id)) {
     await show(page, id);
     const g = await gripFit(page, id);
     console.log('nắm', id, JSON.stringify(g));
@@ -265,14 +295,14 @@ test('24: tư thế 5 bài Ngực ở đầu/cuối động tác (mục 1–3) v
   expect(errs).toEqual([]);
 });
 
-test('24: 5 bài Ngực — ngón tay gập từng đốt quanh tay cầm, ngón cái không đi cứng theo bàn tay', async ({ page }) => {
+test('24: 8 bài đẩy — ngón tay gập từng đốt quanh tay cầm, ngón cái không đi cứng theo bàn tay', async ({ page }) => {
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto('/?test');
   await page.waitForFunction(() => window.MFT && window.MFT.fig3d && window.MFT.fig3d.ready);
   test.skip(!(await page.evaluate(() => window.MFT.fig3d.supported)), 'không có WebGL');
   await page.waitForFunction(() => window.MFT.fig3d.gripAngles && window.MFT.fig3d.gripAngles('nguc|b', 0), null, { timeout: 60000 });
-  for (const id of ['a', 'b', 'c', 'd', 'e']) for (const k of [0, 1]) {
-    const g = await page.evaluate(([i, k]) => window.MFT.fig3d.gripAngles('nguc|' + i, k), [id, k]);
+  for (const id of EX.map(e => e.id)) for (const k of [0, 1]) {
+    const g = await page.evaluate(([i, k]) => window.MFT.fig3d.gripAngles(i, k), [id, k]);
     for (const h of g) {
       expect(h.fold, `${id}${k} ngón gập quanh tay cầm (độ)`).toBeGreaterThan(90);
       expect(h.pen, `${id}${k} đốt ngón lún vào tay cầm`).toBeLessThan(0.4);

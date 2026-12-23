@@ -11,9 +11,9 @@ export const OPT = {
   zones: [[0, -.06, 0, .17, .9, 40]],
   /* vùng khuếch tán "độ theo tay" (dải chuyển càng rộng da càng ít giãn) */
   arm: [.37, .62, .27],
-  body: [.085, .145, 1.15, 1.245],
+  body: [.085, .145, 1.19, 1.265],
   dk: .3, /* phần khối delta giữ theo xương "delt" (phình khi giơ tay), còn lại theo chuỗi */
-  az: [[0, -.08, 0, .21, .7, 4000], [0, -.11, -.01, .135, 1, 2000, 1]],
+  az: [[0, -.08, 0, .21, .7, 4000], [0, -.11, -.01, .15, 1, 4000, 1]],
 };
 export function armWeights({ W, pos, A, TAG, ISLAT, J, opt = OPT }) {
   const nv = pos.length / 3, armB = BONES.map((b, j) => /^(ua|shH|delt|elH)/.test(b) ? j : -1).filter(j => j >= 0);

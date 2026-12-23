@@ -71,13 +71,13 @@ function armsIK(J, wt, poles) {
 }
 
 /* tay cầm thanh đòn: tâm nắm tay (cổ tay + dọc cẳng tay + lệch về lòng bàn tay) trùng chỗ cầm; lặp vài lần vì hướng cẳng tay phụ thuộc IK */
-function gripIK(J, grips, up, poles) {
-  let wt = grips.map((g, i) => P(g, up, -HAND.len, J.palm[i], -HAND.palm));
+function gripIK(J, grips, up, poles, off = HAND.palm) {
+  let wt = grips.map((g, i) => P(g, up, -HAND.len, J.palm[i], -off));
   for (let it = 0; it < 4; it++) {
     armsIK(J, wt, poles);
     wt = grips.map((g, i) => {
       const fa = N(J.wr[i].clone().sub(J.el[i])), pp = J.palm[i].clone().addScaledVector(fa, -J.palm[i].dot(fa)).normalize();
-      return P(g, fa, -HAND.len, pp, -HAND.palm);
+      return P(g, fa, -HAND.len, pp, -off);
     });
   }
   armsIK(J, wt, poles);
@@ -119,8 +119,10 @@ const POSE = {
       const pd = N(P(V(), J.lf, -s * (1 - k), Y, -k - .05)); J.palm[i] = pd;
       const pp = pd.clone().addScaledVector(fa, -pd.dot(fa)).normalize();
       const ax = Z.clone().addScaledVector(fa, -Z.dot(fa)).normalize();
-      J.db[i] = { c: P(J.wr[i], fa, HAND.len, pp, HAND.palm), ax };
+      /* cán tạ (bán kính 1,3) nằm trước mặt da lòng bàn tay, ngón ôm quanh cán */
+      J.db[i] = { c: P(J.wr[i], fa, HAND.len, pp, HOLD.palm + 1.3), ax };
     });
+    J.grip = J.db.map(d => d.c); J.hold = J.db.map(d => ({ c: d.c, ax: d.ax, r: 1.3 }));
     return J;
   },
   /* Squat tạ đòn: thanh trên cơ thang, hông lùi, gối theo mũi chân */
@@ -133,9 +135,10 @@ const POSE = {
       foot: [N(V(.34, 0, 1)), N(V(-.34, 0, 1))],
     });
     const bar = P(pc, u, 45.2, fw, -7.4);
-    J.grip = [P(bar, X, 23), P(bar, X, -23)];
+    J.grip = [P(bar, X, 21), P(bar, X, -21)];
     J.palm = [fw, fw];
-    gripIK(J, J.grip, u, [1, -1].map(s => N(P(V(.35 * s, 0, 0), u, -1, fw, -.7))));
+    J.hold = J.grip.map(c => ({ c, ax: X, r: 1.25 }));
+    gripIK(J, J.grip, u, [1, -1].map(s => N(P(V(.6 * s, 0, 0), u, -1, fw, -.7))), HOLD.palm + 1.25);
     J.bar = bar;
     return J;
   },
@@ -143,11 +146,11 @@ const POSE = {
 
 /* ---------- cấu hình 3 bài ---------- */
 const CFG = {
-  'nguc|b': { pose: 'bench', start: 's', side: -90, tgt: V(0, 46, 0), R: 70, eq: ['bench', 'bar'],
+  'nguc|b': { pose: 'bench', start: 's', side: -90, front: [14, 35, 1.32], tgt: V(0, 46, 0), R: 70, eq: ['bench', 'bar'],
     roles: { chest: 1, fdelt: 2, tri: 2 }, shadow: [0, 0, 44, 72] },
-  'vai|b': { pose: 'raise', start: 'f', side: 90, tgt: V(0, 70, 0), R: 76, eq: ['db'],
+  'vai|b': { pose: 'raise', start: 'f', side: 90, front: [14, 12, 1.1], tgt: V(0, 70, 0), R: 76, eq: ['db'],
     roles: { sdelt: 1, traps: 2, fdelt: 2 }, shadow: [0, 2, 34, 22] },
-  'chan|a': { pose: 'squat', start: 's', side: 90, tgt: V(0, 70, -4), R: 80, eq: ['rack', 'bar'],
+  'chan|a': { pose: 'squat', start: 's', side: 90, front: [14, 12, 1.08], tgt: V(0, 70, -4), R: 80, eq: ['rack', 'bar'],
     roles: { quad: 1, glute: 1, ham: 2, lowb: 2 }, shadow: [0, -4, 36, 30] },
 };
 
@@ -273,6 +276,7 @@ function build(cfg) {
     glute: [0, 1].map(() => add(G.sph, mkey('glute'), 'glute')),
     lowb: [0, 1].map(() => add(G.sph, mkey('lowb'), 'lowb')),
   };
+  if (cfg.one != null) ['quad', 'ham', 'calf', 'glute', 'gmed'].forEach(k => { const m = B[k][1 - cfg.one]; m.material = mat('body'); m.userData.m = ''; });
   const eqm = (geo, key) => { const m = new THREE.Mesh(geo, mat(key)); m.castShadow = key !== 'rack'; return m; };
   const E = {};
   if (cfg.eq.includes('bench')) {
@@ -826,13 +830,16 @@ function stretch(cfg) {
 const gk = g => g < 255 ? AN.d.groups[g].k : '';
 /* gắn cơ thể giải phẫu vào cảnh đã dựng */
 const ID_MAT = () => new THREE.MeshBasicMaterial({ vertexColors: true });
+/* bài một bên (cfg.one = 0 trái, 1 phải): đỉnh thuộc bên kia không tính là cơ đang tập */
+const offSide = cfg => cfg.one == null ? () => false : i => (AN.d.pos[i * 3] >= 0 ? 0 : 1) !== cfg.one;
 function attachAnat(g) {
   const d = AN.d, src = d.geo, geo = new THREE.BufferGeometry();
   for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'fib', 'ln', 'arm']) geo.setAttribute(k, src.getAttribute(k));
   geo.setIndex(src.index); src.groups.forEach(q => geo.addGroup(q.start, q.count, q.materialIndex));
   const col = new THREE.BufferAttribute(new Uint8Array(d.nv * 3), 3, true), idc = new THREE.BufferAttribute(new Uint8Array(d.nv * 3), 3, true);
   const str = new THREE.BufferAttribute(new Uint8Array(d.nv * 4), 4, true); /* [cơ chính, cơ phụ, gần biên cơ, bóng khe] */
-  for (let i = 0; i < d.nv; i++) idc.array[i * 3] = d.gid1[i];
+  const off = offSide(g.cfg);
+  for (let i = 0; i < d.nv; i++) { idc.array[i * 3] = d.gid1[i]; idc.array[i * 3 + 1] = off(i) ? 255 : 0; } /* đỏ = nhóm cơ, lục = bên không tập */
   geo.setAttribute('color', col); geo.setAttribute('mw', str);
   const mats = d.m.layers.map(L => skinMat(L.name));
   const mesh = new THREE.SkinnedMesh(geo, mats);
@@ -859,7 +866,7 @@ function attachAnat(g) {
     const mask = (i, v, sho) => { let a = 0, b = 0; for (let k = 0; k < 4; k++) { const L = d.lab4[i * 4 + k]; if (!L) break; const f = d.phi4[i * 4 + k] / 255; if (role(L - 1) === v && (sho || !an(L - 1))) a += f; else b = Math.max(b, f); } return a ? Math.max(0, Math.min(1, .5 + (a - b) / 2)) : 0; };
     mats.forEach(m => m.userData.u.uPec.value.set(roles.chest || 0, roles.fdelt || 0));
     for (let i = 0; i < end; i++) {
-      const shorts = sh && i >= sh.v0, q = d.gid[i], gr = q < 255 ? d.groups[q] : null, r = role(q);
+      const shorts = sh && i >= sh.v0, q = d.gid[i], gr = q < 255 ? d.groups[q] : null, no = off(i), r = no ? 0 : role(q);
       const dd = d.aux[i * 4 + 1] * dS, e = 1 - sstep(0, .022, dd);
       if (shorts) c.copy(P.shorts);
       else {
@@ -870,7 +877,7 @@ function attachAnat(g) {
         c.lerp(P.hair, d.aux[i * 4 + 2] / 255);
       }
       arr[i * 3] = Math.round(Math.min(1, c.r) * 255); arr[i * 3 + 1] = Math.round(Math.min(1, c.g) * 255); arr[i * 3 + 2] = Math.round(Math.min(1, c.b) * 255);
-      mw[i * 4] = Math.round(mask(i, 1, shorts) * 255); mw[i * 4 + 1] = Math.round(mask(i, 2, shorts) * 255); mw[i * 4 + 2] = Math.round(e * 255); mw[i * 4 + 3] = d.aux[i * 4 + 3];
+      mw[i * 4] = no ? 0 : Math.round(mask(i, 1, shorts) * 255); mw[i * 4 + 1] = no ? 0 : Math.round(mask(i, 2, shorts) * 255); mw[i * 4 + 2] = Math.round(e * 255); mw[i * 4 + 3] = d.aux[i * 4 + 3];
     }
     col.needsUpdate = true; str.needsUpdate = true;
     d.m.layers.forEach((L, j) => { const m = mats[j]; if (m.userData.u) { m.userData.u.uRed.value.copy(P.red); m.userData.u.uSec.value.copy(P.sec); } if (P[L.name] && !m.vertexColors) m.color.copy(P[L.name]); });
@@ -996,7 +1003,7 @@ function idPass(F, sc) {
   A.mesh.geometry.setAttribute('color', A.col); A.mesh.material = A.mat;
   swaps.forEach(([o, m, v]) => { o.material = m; o.visible = v; });
   F.dirty = true;
-  return { w, h, buf, key: (x, y) => { const v = buf[(y * w + x) * 4]; return v ? AN.d.groups[v - 1].k : ''; } };
+  return { w, h, buf, key: (x, y) => { const v = buf[(y * w + x) * 4]; return v ? AN.d.groups[v - 1].k : ''; }, off: (x, y) => buf[(y * w + x) * 4 + 1] > 127 };
 }
 
 /* ---------- runtime ---------- */
@@ -1014,7 +1021,10 @@ function kOf(a) {
   if ((t -= tp[1]) < tp[2]) return 1; t -= tp[2]; return 1 - ease(t / tp[3]);
 }
 /* góc đặt sẵn: chếch 3/4 nhẹ để đĩa tạ không che cơ */
-const preset = (cfg, v) => v === 'f' ? 14 : v === 'b' ? 166 : cfg.side - 28 * Math.sign(cfg.side);
+/* cfg.front = [xoay, nghiêng, lùi]: góc của nút "Trước" khi nhìn thẳng bị máy, chân hoặc thân che;
+   lùi > 1 = camera lùi xa để tay dang rộng / đưa về phía người xem không bị cắt */
+const FRONT = cfg => [...(cfg.front || [14, 12]), 1].slice(0, 3);
+const preset = (cfg, v) => v === 'f' ? FRONT(cfg)[0] : v === 'b' ? 166 : cfg.side - 28 * Math.sign(cfg.side);
 const normDeg = d => { d = ((d + 180) % 360 + 360) % 360 - 180; return d; };
 
 function init() {
@@ -1045,7 +1055,7 @@ function init() {
     /* E: Tạm dừng / Xem chậm nằm chung hàng với nút góc nhìn */
     const act = fig.querySelector('.actl'); if (act) bar.insertBefore(act, bar.querySelector('.f3t'));
     const F = { id, fig, a, cfg, stage, wrap, lab, bar, cr, vw, vw0, frames: 0, ms: 0, dirty: true, vis: false, lastK: -1,
-      cam: { yaw: preset(cfg, cfg.start), pitch: 12 }, anim: null, w: 0, h: 0 };
+      cam: { yaw: preset(cfg, cfg.start), pitch: cfg.start === 'f' ? FRONT(cfg)[1] : 12, far: cfg.start === 'f' ? FRONT(cfg)[2] : 1 }, anim: null, w: 0, h: 0 };
     API.figs[id] = F; list.push(F);
 
     const tb = bar.querySelector('.f3t');
@@ -1121,7 +1131,7 @@ function init() {
     const k = kOf(F.a);
     if (F.anim) {
       const t = Math.min(1, (now - F.anim.t0) / 320), e = ease(t);
-      F.cam.yaw = F.anim.y0 + (F.anim.y1 - F.anim.y0) * e; F.cam.pitch = F.anim.p0 + (F.anim.p1 - F.anim.p0) * e;
+      F.cam.yaw = F.anim.y0 + (F.anim.y1 - F.anim.y0) * e; F.cam.pitch = F.anim.p0 + (F.anim.p1 - F.anim.p0) * e; F.cam.far = F.anim.f0 + (F.anim.f1 - F.anim.f0) * e;
       if (t >= 1) F.anim = null; F.dirty = true;
     }
     if (Math.abs(k - F.lastK) < 1e-4 && !F.dirty) return;
@@ -1189,7 +1199,7 @@ function init() {
   }
   function orbit(F) {
     const c = F.g.cam, cfg = F.cfg, fov = rad(c.fov) / 2;
-    let d = cfg.R / Math.sin(fov); if (c.aspect < 1) d /= c.aspect; d *= .92;
+    let d = cfg.R / Math.sin(fov); if (c.aspect < 1) d /= c.aspect; d *= .92 * F.cam.far;
     const y = rad(F.cam.yaw), p = rad(F.cam.pitch);
     c.position.set(cfg.tgt.x + d * Math.cos(p) * Math.sin(y), cfg.tgt.y + d * Math.sin(p), cfg.tgt.z + d * Math.cos(p) * Math.cos(y));
     c.lookAt(cfg.tgt);
@@ -1201,6 +1211,7 @@ function init() {
     if (F.cam.pitch > 45) return 't';
     if (F.cam.pitch < -30) return 'b';
     const y = F.cam.yaw, near = (t, d) => Math.abs(normDeg(y - t)) < d;
+    if (F.cfg.front && near(F.cfg.front[0], 10)) return 'f';
     if (near(0, 22)) return 'f';
     if (near(180, 22)) return 'b';
     if (near(F.cfg.side, 34) || near(F.cfg.side + 180, 34)) return 's';
@@ -1208,16 +1219,17 @@ function init() {
   }
   function label(F) {
     const target = F.anim ? F.anim.v : viewOf(F);
-    if (on && F.vw.textContent !== VW[target]) F.vw.textContent = VW[target];
+    const tx = target === 'f' && F.cfg.front && Math.abs(F.cfg.front[0]) > 22 ? 'Nhìn chéo trước' : VW[target];
+    if (on && F.vw.textContent !== tx) F.vw.textContent = tx;
     F.bar.querySelectorAll('.cv').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === target));
   }
   function setView(F, v) {
     /* người nằm (đẩy ngực): "từ sau" là nhìn từ dưới ghế lên, ghế mờ đi */
     const lying = F.cfg.pose === 'bench';
-    const y1 = v === 't' ? F.cam.yaw : (v === 'b' && lying ? 180 : preset(F.cfg, v)), p1 = v === 't' ? 78 : v === 'b' && lying ? -58 : 12;
-    const y0 = F.cam.yaw, dy = normDeg(y1 - y0);
-    F.anim = { t0: performance.now(), y0, y1: y0 + dy, p0: F.cam.pitch, p1, v };
-    if (!active(F) || !F.r) { F.cam.yaw = normDeg(y0 + dy); F.cam.pitch = p1; F.anim = null; }
+    const y1 = v === 't' ? F.cam.yaw : (v === 'b' && lying ? 180 : preset(F.cfg, v)), p1 = v === 't' ? 78 : v === 'b' && lying ? -58 : v === 'f' ? FRONT(F.cfg)[1] : 12;
+    const y0 = F.cam.yaw, dy = normDeg(y1 - y0), f1 = v === 'f' ? FRONT(F.cfg)[2] : 1;
+    F.anim = { t0: performance.now(), y0, y1: y0 + dy, p0: F.cam.pitch, p1, f0: F.cam.far, f1, v };
+    if (!active(F) || !F.r) { F.cam.yaw = normDeg(y0 + dy); F.cam.pitch = p1; F.cam.far = f1; F.anim = null; }
     label(F); F.dirty = true; kick();
     setTimeout(() => label(F), 360);
   }
@@ -1231,7 +1243,7 @@ function init() {
     if (F.g.anat) {
       /* cơ thể giải phẫu: đọc mã nhóm tại điểm chạm */
       const ip = idPass(F, 1), x = Math.min(ip.w - 1, Math.floor((p.x + 1) / 2 * ip.w)), y = Math.min(ip.h - 1, Math.floor((p.y + 1) / 2 * ip.h));
-      const gk = x >= 0 && y >= 0 ? ip.key(x, y) : '', gr = gk && AN.d.groups.find(q => q.k === gk);
+      const gk = x >= 0 && y >= 0 && !ip.off(x, y) ? ip.key(x, y) : '', gr = gk && AN.d.groups.find(q => q.k === gk);
       if (gr && gr.role) { key = gr.role; name = gr.name; }
     } else {
       ray.setFromCamera(p, F.g.cam);
@@ -1264,6 +1276,7 @@ function init() {
   };
   API._pose = (id, k) => poseBones(POSE[CFG[id].pose](k), ANAT_BONES.map(() => new THREE.Matrix4()));
   API._skin = skinV;
+  API._J = (id, k) => POSE[CFG[id].pose](k);
   /* đặt pha động tác (0 = đầu, 1 = cuối) khi đang tạm dừng — dùng cho test/ảnh kiểm tra */
   API.phase = (id, k) => { const F = API.figs[id]; if (!F) return; const tp = F.a.cf.tp; F.a.el = k ? tp[0] + tp[1] + tp[2] / 2 : 0.001; F.dirty = true; kick(); };
   /* độ dày khối cơ trên đỉnh khớp vai: phân vị 90% khoảng cách (vuông góc trục cánh tay) từ các đỉnh của nhóm `key`
@@ -1352,7 +1365,7 @@ function init() {
   API.seen = id => {
     const F = FA_(id); if (!F) return {};
     flush(F); const ip = idPass(F, .5), o = {};
-    for (let i = 0; i < ip.w * ip.h; i++) { const v = ip.buf[i * 4]; if (v) { const k = AN.d.groups[v - 1].k; o[k] = (o[k] || 0) + 1; } }
+    for (let i = 0; i < ip.w * ip.h; i++) { const v = ip.buf[i * 4]; if (v) { const k = ip.buf[i * 4 + 1] > 127 ? 'off' : AN.d.groups[v - 1].k; o[k] = (o[k] || 0) + 1; } } /* 'off' = bên không tập (bài một chân) */
     return o;
   };
   /* bề ngang (theo trục trái–phải của thân) của một nhóm cơ ở 1/4 trên và 1/4 dưới, tính trên lưới đã skin
@@ -1371,7 +1384,7 @@ function init() {
   API.spot = (id, key) => {
     const F = FA_(id); if (!F) return null;
     flush(F); const ip = idPass(F, 1);
-    const ok = (x, y) => { if (x < 0 || y < 0 || x >= ip.w || y >= ip.h) return false; const k = ip.key(x, y); if (!k) return false; const gr = AN.d.groups.find(q => q.k === k); return k === key || (gr && gr.role === key); };
+    const ok = (x, y) => { if (x < 0 || y < 0 || x >= ip.w || y >= ip.h) return false; const k = ip.key(x, y); if (!k || ip.off(x, y)) return false; const gr = AN.d.groups.find(q => q.k === k); return k === key || (gr && gr.role === key); };
     let sx = 0, sy = 0, n = 0;
     for (let y = 0; y < ip.h; y++) for (let x = 0; x < ip.w; x++) if (ok(x, y)) { sx += x; sy += y; n++; }
     if (!n) return null;
@@ -1386,7 +1399,7 @@ function init() {
     return { x: rc.left + (best[0] + .5) / ip.w * rc.width, y: rc.top + (1 - (best[1] + .5) / ip.h) * rc.height };
   };
   /* vẽ ngay khung hiện tại (camera theo góc đã đặt) trước khi đọc */
-  function flush(F) { if (F.anim) { F.cam.yaw = F.anim.y1; F.cam.pitch = F.anim.p1; F.anim = null; label(F); } resize(F); F.g.update(POSE[F.cfg.pose](kOf(F.a))); orbit(F); }
+  function flush(F) { if (F.anim) { F.cam.yaw = F.anim.y1; F.cam.pitch = F.anim.p1; F.cam.far = F.anim.f1; F.anim = null; label(F); } resize(F); F.g.update(POSE[F.cfg.pose](kOf(F.a))); orbit(F); }
   API.label = (id, x, y) => { const F = API.figs[id]; return F && tap(F, { clientX: x, clientY: y }) ? F.lab.textContent : ''; };
   API.ready = true;
   /* tải mô hình giải phẫu sau khi trang đã chạy */
