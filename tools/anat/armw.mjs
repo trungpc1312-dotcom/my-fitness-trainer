@@ -11,7 +11,7 @@ export const OPT = {
   zones: [[0, -.06, 0, .17, .9, 40]],
   /* vùng khuếch tán "độ theo tay" (dải chuyển càng rộng da càng ít giãn) */
   arm: [.37, .62, .27],
-  body: [.08, .14, 1.175, 1.262],
+  body: [.085, .145, 1.15, 1.245],
   dk: .3, /* phần khối delta giữ theo xương "delt" (phình khi giơ tay), còn lại theo chuỗi */
   az: [[0, -.08, 0, .21, .7, 4000], [0, -.11, -.01, .135, 1, 2000, 1]],
 };

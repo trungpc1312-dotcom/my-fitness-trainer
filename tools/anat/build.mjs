@@ -311,7 +311,10 @@ for (let i = 0; i < nv; i++) {
   top.forEach((e, k) => { SI[i * 4 + k] = e[0]; SWf[i * 4 + k] = e[1] / s; });
 }
 /* ---------- 3a. đắp khối cơ (mục M1): sau trọng số (trọng số theo dáng gốc, không đổi), trước nhóm/viền cơ, vân thớ, bóng khe, quần ---------- */
-if (!process.env.NOBULK) { bulk({ pos: S.pos, nrm: SN, A, J, arm: partOf(ARMRE), leg: partOf(/^(th|sn|foot|hipH|knH)/) }); smoothField(S.pos, 3, A, 20, .5, WMASK); SN = normals(S.pos, S.idx); log('đắp khối cơ'); }
+if (!process.env.NOBULK) { bulk({ pos: S.pos, nrm: SN, A, J, arm: partOf(ARMRE), leg: partOf(/^(th|sn|foot|hipH|knH)/) }); smoothField(S.pos, 3, A, 40, .5, WMASK);
+  /* mép sau vách nách (cơ xô phình sát vách): là phẳng nếp gấp */
+  smoothField(S.pos, 3, A, 80, .5, Float32Array.from({ length: nv }, (_, i) => TAG[i] >= 0 && TAG[i] < .5 ? 1 - ss(.025, .055, Math.hypot(Math.abs(S.pos[i * 3]) - .157, S.pos[i * 3 + 1] - 1.23, S.pos[i * 3 + 2] + .068)) : 0));
+  SN = normals(S.pos, S.idx); log('đắp khối cơ'); }
 /* màu môi, lông mày (theo mô hình mặt) */
 const FP = facePaint(S.pos, FM, LIPG), LIP = FP.lip;
 smoothField(LIP, 1, A, 1, .5); smoothField(FP.brow, 1, A, 1, .5); smoothField(FP.lash, 1, A, 1, .5);
@@ -346,7 +349,9 @@ for (let i = 0; i < nv; i++) {
 /* cơ cánh tay chỉ tô trên da thuộc cánh tay (không lan sang nếp vòm nách của thân) */
 { const kA = new Set(['tri', 'bi', 'brach'].map(k => keys.indexOf(k))), armB = BONES.map((b, j) => /^(ua|elH|shH|fa|delt)/.test(b) ? j : -1).filter(j => j >= 0);
   for (let i = 0; i < nv; i++) if (kA.has(GID[i])) { let a = 0; for (const j of armB) a += W[i * NB + j]; if (a < .72) GID[i] = gSkin; } }
-const RG = smoothRegions(GID, A, S.pos, { its: 60, maxD: DMAX, bias: { [keys.indexOf('lats')]: i => 0.2 * ss(1.12, 1.2, S.pos[i * 3 + 1]) - 0.25 * (1 - ss(1.03, 1.15, S.pos[i * 3 + 1])) - 0.6 * ss(0.095, 0.12, Math.abs(S.pos[i * 3])) * (1 - ss(1.07, 1.14, S.pos[i * 3 + 1])) } }), RD = RG.D, T4 = top4(RG.Phi, nv);
+/* bờ ngoài cơ xô chạy chéo từ nách xuống mào chậu (chữ V); phần ngoài đường này là cơ chéo bụng */
+{ const gL = keys.indexOf('lats'); for (let i = 0; i < nv; i++) { const y = S.pos[i * 3 + 1]; if (GID[i] === gL && y < 1.2 && Math.abs(S.pos[i * 3]) > .085 + Math.max(0, y - 1.02) * .5) GID[i] = gAbs; } }
+const RG = smoothRegions(GID, A, S.pos, { its: 60, maxD: DMAX, bias: { [keys.indexOf('lats')]: i => 0.2 * ss(1.12, 1.2, S.pos[i * 3 + 1]) - 0.06 * (1 - ss(1.0, 1.08, S.pos[i * 3 + 1])) } }), RD = RG.D, T4 = top4(RG.Phi, nv);
 for (let i = 0; i < nv; i++) { if (SDC[i] < 0) GID[i] = gChest; else if (SDF[i] < 0) GID[i] = gFd; else if (GID[i] === gChest || GID[i] === gFd) GID[i] = gSkin; }
 log('biên vùng cơ mượt');
 /* toạ độ vân thớ theo nhóm cơ (ngực lớn, vai trước: quạt tính trong shader) */
