@@ -94,15 +94,15 @@ export function top4(Phi, n) {
 
 /* ---------- đường viền giải tích cơ ngực lớn + vai trước (mặt phẳng trán, tư thế nghỉ, bên trái; bên phải lấy gương) ----------
    Tô màu theo từng điểm ảnh trong shader nên viền trơn tuyệt đối, không phụ thuộc lưới tam giác. */
-const CHEST = [[.0055, 1.375], [.024, 1.396], [.06, 1.402], [.1, 1.396], [.136, 1.377], [.163, 1.352], [.183, 1.327], [.169, 1.303], [.15, 1.272], [.125, 1.243], [.095, 1.223], [.066, 1.218], [.038, 1.228], [.017, 1.248], [.0055, 1.28]];
-const FDELT = [[.108, 1.407], [.138, 1.422], [.168, 1.416], [.19, 1.392], [.204, 1.35], [.208, 1.302], [.203, 1.262], [.193, 1.292], [.186, 1.327], [.17, 1.357], [.143, 1.383]];
+const CHEST = [[.0055, 1.375], [.024, 1.396], [.06, 1.402], [.098, 1.394], [.13, 1.372], [.156, 1.344], [.181, 1.319], [.169, 1.299], [.15, 1.272], [.125, 1.243], [.095, 1.223], [.066, 1.218], [.038, 1.228], [.017, 1.248], [.0055, 1.28]];
+const FDELT = [[.1, 1.406], [.134, 1.424], [.17, 1.424], [.198, 1.399], [.217, 1.355], [.222, 1.302], [.213, 1.255], [.198, 1.29], [.186, 1.318], [.163, 1.348], [.137, 1.377]];
 function spline(P, m = 10) { /* Catmull-Rom khép kín */
   const o = [], n = P.length;
   for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n];
     for (let k = 0; k < m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(q => +(.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3)).toFixed(5))); } }
   return o;
 }
-export const OUTLINE = { chest: { poly: spline(CHEST), z0: -.02, ins: [.194, 1.322] }, fdelt: { poly: spline(FDELT), z0: -.012, ins: [.206, 1.235] } };
+export const OUTLINE = { chest: { poly: spline(CHEST), z0: -.02, ins: [.194, 1.322] }, fdelt: { poly: spline(FDELT), z0: -.012, ins: [.214, 1.228] } };
 export function sdPoly(P, x, y) { /* < 0 bên trong */
   let d = 1e9, s = 1;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {

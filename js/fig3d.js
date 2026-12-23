@@ -943,7 +943,7 @@ function skinMat(name) {
               float up = step(.29, th); if (up > .5) th = atan(vRest.y - 1.312, .194 - ax) + .03;
               fco = th / .088 + .12 * sin(r * 60.);
               float dl = abs(atan(q.y, q.x) - .29) * r; cut = (1. - smoothstep(.0007, .0017 + .6 * wx, dl)) * smoothstep(.015, .05, r);
-            } else fco = atan(ax - .206, vRest.y - 1.235) / .1;
+            } else fco = atan(ax - .214, vRest.y - 1.228) / .1;
           }
         }` : ''}
         vec3 red = uRed * (1. - .3 * e), sec = uSec * (1. - .24 * e);

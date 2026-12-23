@@ -2,7 +2,7 @@
    mảng dính bị kéo thành màng, rách mép. Bỏ một dải mỏng dọc mặt phẳng giữa tay và thân từ đáy mảng dính lên tới đỉnh nách,
    rồi vá hai vách: mặt trong cánh tay và mặt bên thân, gặp nhau ở vòm nách. Toạ độ: mét, Y lên, Z ra trước. */
 /* mặt rạch đi qua rãnh trước (x ≈ 0,162 ở z ≈ 0) và rãnh sau (x ≈ 0,148 ở z ≈ −0,08), đo trên da gốc */
-export const AX = { x: (y, z) => { const f = .161 + (y - 1.205) * .09, b = .147 + (y - 1.21) * .17; return f + (b - f) * Math.max(0, Math.min(1, -z / .08)); }, bot: 1.15, top: 1.287, dome: .014, w: .003 };
+export const AX = { x: (y, z) => { const f = .161 + (y - 1.205) * .09, b = .147 + (y - 1.21) * .17; return f + (b - f) * Math.max(0, Math.min(1, -z / .08)); }, bot: 1.15, top: 1.287, dome: .014, w: .003, edge: .008 };
 
 export function splitAxilla(pos, idx, sx) {
   let P = Array.from(pos), I = Array.from(idx);
@@ -42,6 +42,16 @@ export function splitAxilla(pos, idx, sx) {
   const sw = L.map((_, j) => j).filter(j => arm[j] !== arm[(j + 1) % n]); if (n < 20 || sw.length !== 2) throw new Error(`nách: vòng biên ${n} đỉnh, đổi bên ${sw.length} lần`);
   const chain = (j0, j1) => { const o = []; for (let j = (j0 + 1) % n; ; j = (j + 1) % n) { o.push(L[j]); if (j === j1) break; } return o; };
   const C = [chain(sw[0], sw[1]), chain(sw[1], sw[0])], A = arm[(sw[0] + 1) % n] ? C[0] : C[1], T = A === C[0] ? C[1] : C[0];
+  /* gộp các đỉnh mép quá sát nhau (đường cắt sinh nhiều đỉnh vụn) → vách ít tam giác, không gãy mặt khi giơ tay */
+  const nbr = new Map(), link = (a, b) => (nbr.get(a) || nbr.set(a, new Set()).get(a)).add(b);
+  for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { link(I[t + k], I[t + (k + 1) % 3]); link(I[t + (k + 1) % 3], I[t + k]); }
+  for (const c of [A, T]) for (let j = 1; j < c.length - 1;) {
+    const a = c[j - 1], b = c[j], pa = p3(a), pb = p3(b), common = [...nbr.get(b)].filter(x => nbr.get(a).has(x));
+    if (Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]) > AX.edge || common.length !== 1) { j++; continue; }
+    for (const x of nbr.get(b)) { nbr.get(x).delete(b); if (x !== a) { nbr.get(x).add(a); nbr.get(a).add(x); } } nbr.delete(b);
+    for (let t = 0; t < I.length; t++) if (I[t] === b) I[t] = a; c.splice(j, 1);
+  }
+  I = I.filter((_, t) => { const o = t - t % 3; return I[o] !== I[o + 1] && I[o + 1] !== I[o + 2] && I[o] !== I[o + 2]; });
   /* vòm nách: các đỉnh chung của hai vách, nối cuối A → đầu A */
   const a0 = p3(A[0]), a1 = p3(A[A.length - 1]), M = 9, top = [];
   for (let k = 1; k <= M; k++) { const u = k / (M + 1); top.push(P.length / 3); P.push(...a1.map((v, c) => v + (a0[c] - v) * u + (c === 1 ? AX.dome * Math.sin(Math.PI * u) : 0) - (c === 0 ? sx * AX.w * Math.sin(Math.PI * u) : 0))); }
@@ -49,7 +59,7 @@ export function splitAxilla(pos, idx, sx) {
   const wall = (Q, side) => {
     Q.forEach(i => { if (!top.includes(i) && i !== A[0] && i !== A[A.length - 1]) lab[i] = side; }); const v0 = P.length / 3;
     const m = Q.length, c = [0, 0, 0]; Q.forEach(i => p3(i).forEach((v, k) => { c[k] += v / m; }));
-    let R = Q; for (const g of [.8, .6, .4, .2]) {
+    let R = Q; for (const g of [.7, .4]) {
       const N = Q.map(i => { const q = p3(i), j = P.length / 3; P.push(...q.map((v, k) => c[k] + (v - c[k]) * g)); return j; });
       for (let j = 0; j < m; j++) { const k = (j + 1) % m; I.push(R[j], R[k], N[k], R[j], N[k], N[j]); } R = N;
     }
@@ -62,7 +72,7 @@ export function splitAxilla(pos, idx, sx) {
   const walls = new Map(), kp = q => q.map(v => Math.round(v * 1e6)).join(), F3 = Math.fround;
   for (let i = 0; i < P.length / 3; i++) if (lab[i] !== undefined) walls.set(kp(p3(i).map(F3)), lab[i]);
   for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3]; if (lab[a] !== undefined && lab[b] !== undefined) { const A1 = p3(a).map(F3), B1 = p3(b).map(F3); walls.set(kp(A1.map((v, c) => F3((v + B1[c]) / 2))), (lab[a] + lab[b]) / 2); } }
-  return { pos: Float32Array.from(P), idx: Uint32Array.from(I), walls, kp, n, info: process.env.AXDBG && [A, T].map(c => c.map(i => p3(i).map(v => v.toFixed(3)).join()).join(' ')), y0: Math.min(...L.map(i => P[i * 3 + 1])) };
+  return { pos: Float32Array.from(P), idx: Uint32Array.from(I), walls, kp, n: A.length + T.length, info: process.env.AXDBG && [A, T].map(c => c.map(i => p3(i).map(v => v.toFixed(3)).join()).join(' ')), y0: Math.min(...L.map(i => P[i * 3 + 1])) };
 }
 
 /* bỏ mảnh da rời rất nhỏ (rác của lưới gốc) ở thân, cánh tay, đùi; móng tay, móng chân giữ nguyên */
