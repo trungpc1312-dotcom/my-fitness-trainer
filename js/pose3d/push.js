@@ -115,7 +115,8 @@
       const top = [1, -1].map((s, i) => P(J.sh[i], X, 1.8 * s, Y, .9 * REACH, J.u, -4));
       const bot = [1, -1].map(s => tf(J, 26.5 * s, 38, 16));
       const grips = top.map((t, i) => { const g = lerpV(t, bot[i], k); g.x = t.x + (bot[i].x - t.x) * Math.sin(k * Math.PI / 2); return g; });
-      grip2(J, grips, [Y, Y], [1, -1].map(s => td(J, .7 * s, -.75, -.3)), 1.3, across);
+      /* cán tạ luôn song song mặt sàn (cổ tay chỉnh nhẹ theo) → hai tạ ngang bằng */
+      grip2(J, grips, [Y, Y], [1, -1].map(s => td(J, .7 * s, -.75, -.3)), 1.3, (i, fa, pp) => { const a = across(i, fa, pp); a.y = 0; return a; });
       dbs(J);
       J.rods = [];
       return J;
@@ -171,13 +172,13 @@
 
   const seatAll = c => ({ seat: seatBoxes(c) });
   const cfg = {
-    'nguc|a': { pose: 'pecdeck', start: 's', side: 90, tgt: V(0, 70, 0), R: 78, eq: ['seat', 'rig'], ...seatAll(PD),
+    'nguc|a': { pose: 'pecdeck', start: 's', side: 90, front: [14, 12, 1.27], tgt: V(0, 70, 0), R: 78, eq: ['seat', 'rig'], ...seatAll(PD),
       stack: { at: [0, -40], s: [30, 150, 14] }, roles: { chest: 1, fdelt: 2 }, shadow: [0, 4, 40, 40] },
-    'nguc|c': { pose: 'incline', start: 's', side: 90, tgt: V(0, 62, 0), R: 78, eq: ['seat', 'db', 'rig'], seat: inclineBoxes(),
+    'nguc|c': { pose: 'incline', start: 's', side: 90, front: [14, 12, 1.2], tgt: V(0, 62, 0), R: 78, eq: ['seat', 'db', 'rig'], seat: inclineBoxes(),
       roles: { chest: 1, fdelt: 2, tri: 2 }, shadow: [0, 8, 40, 50] },
-    'nguc|d': { pose: 'cablefly', start: 'f', side: 90, tgt: V(0, 72, 0), R: 82, eq: ['cable', 'rig'],
+    'nguc|d': { pose: 'cablefly', start: 'f', side: 90, front: [14, 12, 1.12], tgt: V(0, 72, 0), R: 82, eq: ['cable', 'rig'],
       ...CFG_D, roles: { chest: 1, fdelt: 2 }, shadow: [0, 0, 36, 30] },
-    'nguc|e': { pose: 'chestpress', start: 's', side: 90, tgt: V(0, 72, 4), R: 82, eq: ['seat', 'rig'], ...seatAll(CP),
+    'nguc|e': { pose: 'chestpress', start: 's', side: 90, front: [14, 12, 1.2], tgt: V(0, 72, 4), R: 82, eq: ['seat', 'rig'], ...seatAll(CP),
       stack: { at: [0, -40], s: [30, 130, 14] }, roles: { chest: 1, fdelt: 2, tri: 2 }, shadow: [0, 4, 40, 40] },
   };
 
