@@ -10,10 +10,10 @@ export const OPT = {
   /* vùng làm mượt: [lệch x, y, z so với khớp vai, bán kính (m), tỉ lệ y, lượt] */
   zones: [[0, -.06, 0, .17, .9, 40]],
   /* vùng khuếch tán "độ theo tay" (dải chuyển càng rộng da càng ít giãn) */
-  arm: [.3, .55, .2],
-  body: [.095, .155, 1.13, 1.23],
+  arm: [.37, .62, .27],
+  body: [.08, .14, 1.175, 1.262],
   dk: .3, /* phần khối delta giữ theo xương "delt" (phình khi giơ tay), còn lại theo chuỗi */
-  az: [[0, -.08, 0, .21, .7, 3000], [0, -.11, -.01, .12, 1, 1500, 1]],
+  az: [[0, -.08, 0, .21, .7, 4000], [0, -.11, -.01, .135, 1, 2000, 1]],
 };
 export function armWeights({ W, pos, A, TAG, ISLAT, J, opt = OPT }) {
   const nv = pos.length / 3, armB = BONES.map((b, j) => /^(ua|shH|delt|elH)/.test(b) ? j : -1).filter(j => j >= 0);
