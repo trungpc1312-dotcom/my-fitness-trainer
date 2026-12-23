@@ -314,6 +314,8 @@ for (let i = 0; i < nv; i++) {
 if (!process.env.NOBULK) { bulk({ pos: S.pos, nrm: SN, A, J, arm: partOf(ARMRE), leg: partOf(/^(th|sn|foot|hipH|knH)/) }); smoothField(S.pos, 3, A, 40, .5, WMASK);
   /* mép sau vách nách (cơ xô phình sát vách): là phẳng nếp gấp */
   smoothField(S.pos, 3, A, 80, .5, Float32Array.from({ length: nv }, (_, i) => TAG[i] >= 0 && TAG[i] < .5 ? 1 - ss(.025, .055, Math.hypot(Math.abs(S.pos[i * 3]) - .157, S.pos[i * 3 + 1] - 1.23, S.pos[i * 3 + 2] + .068)) : 0));
+  /* hai góc đỉnh vách nách (trước, sau): chỗ tay – thân – vách gặp nhau hay xoăn thành nếp khi giơ tay → là phẳng */
+  for (const [x, y, z] of [[.163, 1.287, -.09], [.169, 1.28, .012]]) smoothField(S.pos, 3, A, 60, .5, Float32Array.from({ length: nv }, (_, i) => 1 - ss(.012, .032, Math.hypot(Math.abs(S.pos[i * 3]) - x, S.pos[i * 3 + 1] - y, S.pos[i * 3 + 2] - z))));
   SN = normals(S.pos, S.idx); log('đắp khối cơ'); }
 /* màu môi, lông mày (theo mô hình mặt) */
 const FP = facePaint(S.pos, FM, LIPG), LIP = FP.lip;
@@ -353,9 +355,9 @@ for (let i = 0; i < nv; i++) {
 { const gL = keys.indexOf('lats'); for (let i = 0; i < nv; i++) { const y = S.pos[i * 3 + 1]; if (GID[i] === gL && y < 1.2 && Math.abs(S.pos[i * 3]) > .085 + Math.max(0, y - 1.02) * .5) GID[i] = y < 1.09 ? gAbs : gSkin; } }
 /* mép cơ xô gợn theo tam giác lưới cơ gốc: khuếch tán riêng vùng xô ~1 cm, lấy đường 0,5; đỉnh rời vùng nhận nhãn láng giềng */
 {
-  const gL = keys.indexOf('lats'), F = Float32Array.from(GID, g => g === gL ? 1 : 0), G0 = GID.slice(), free = new Set(['abs', 'serr', 'lowb', 'teres', 'infra', 'traps', 'skin', 'rdelt'].map(k => keys.indexOf(k)));
-  smoothField(F, 1, A, 260, .5); const todo = [];
-  for (let i = 0; i < nv; i++) { if (G0[i] !== gL && F[i] > .5 && free.has(G0[i])) GID[i] = gL; else if (G0[i] === gL && F[i] <= .5) { GID[i] = 255; todo.push(i); } }
+  const gL = keys.indexOf('lats'), F = Float32Array.from(GID, g => g === gL ? 1 : 0), G0 = GID.slice(), free = new Set(['abs', 'serr', 'lowb', 'teres', 'infra', 'skin'].map(k => keys.indexOf(k)));
+  smoothField(F, 1, A, 90, .5); const TL = .42, todo = [];
+  for (let i = 0; i < nv; i++) { if (G0[i] !== gL && F[i] > TL && free.has(G0[i])) GID[i] = gL; else if (G0[i] === gL && F[i] <= TL) { GID[i] = 255; todo.push(i); } }
   for (let it = 0; it < 200 && todo.some(i => GID[i] === 255); it++) { const H = GID.slice(); for (const i of todo) { if (GID[i] !== 255) continue; const c = new Map(); for (let j = A.off[i]; j < A.off[i + 1]; j++) { const g = GID[A.nb[j]]; if (g !== 255 && g !== gL) c.set(g, (c.get(g) || 0) + 1); } let b = 255, bv = 0; for (const [g, v] of c) if (v > bv) { bv = v; b = g; } H[i] = b; } GID.set(H); }
   for (const i of todo) if (GID[i] === 255) GID[i] = gL;
 }
