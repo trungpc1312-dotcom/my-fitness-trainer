@@ -54,7 +54,7 @@ test('M4: nút "Trước" ở mọi bài thấy người và cơ chính, ngườ
   const { errs, gl } = await open(page);
   test.skip(!gl, 'không có WebGL');
   const ids = await page.evaluate(() => Object.keys(window.MFT.fig3d.figs)), bad = [];
-  expect(ids.length).toBeGreaterThanOrEqual(31);
+  expect(ids.length).toBe(34);
   for (const id of ids) {
     const f = await show(page, id);
     await f.locator('.cv[data-v="f"]').click(); await page.waitForTimeout(450);
