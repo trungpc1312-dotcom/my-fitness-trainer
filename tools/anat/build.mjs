@@ -351,6 +351,14 @@ for (let i = 0; i < nv; i++) {
   for (let i = 0; i < nv; i++) if (kA.has(GID[i])) { let a = 0; for (const j of armB) a += W[i * NB + j]; if (a < .72) GID[i] = gSkin; } }
 /* bờ ngoài cơ xô chạy chéo từ nách xuống mào chậu (chữ V); phần ngoài đường này là cơ chéo bụng (dưới) và sườn */
 { const gL = keys.indexOf('lats'); for (let i = 0; i < nv; i++) { const y = S.pos[i * 3 + 1]; if (GID[i] === gL && y < 1.2 && Math.abs(S.pos[i * 3]) > .085 + Math.max(0, y - 1.02) * .5) GID[i] = y < 1.09 ? gAbs : gSkin; } }
+/* mép cơ xô gợn theo tam giác lưới cơ gốc: khuếch tán riêng vùng xô ~1 cm, lấy đường 0,5; đỉnh rời vùng nhận nhãn láng giềng */
+{
+  const gL = keys.indexOf('lats'), F = Float32Array.from(GID, g => g === gL ? 1 : 0), G0 = GID.slice(), free = new Set(['abs', 'serr', 'lowb', 'teres', 'infra', 'traps', 'skin', 'rdelt'].map(k => keys.indexOf(k)));
+  smoothField(F, 1, A, 260, .5); const todo = [];
+  for (let i = 0; i < nv; i++) { if (G0[i] !== gL && F[i] > .5 && free.has(G0[i])) GID[i] = gL; else if (G0[i] === gL && F[i] <= .5) { GID[i] = 255; todo.push(i); } }
+  for (let it = 0; it < 200 && todo.some(i => GID[i] === 255); it++) { const H = GID.slice(); for (const i of todo) { if (GID[i] !== 255) continue; const c = new Map(); for (let j = A.off[i]; j < A.off[i + 1]; j++) { const g = GID[A.nb[j]]; if (g !== 255 && g !== gL) c.set(g, (c.get(g) || 0) + 1); } let b = 255, bv = 0; for (const [g, v] of c) if (v > bv) { bv = v; b = g; } H[i] = b; } GID.set(H); }
+  for (const i of todo) if (GID[i] === 255) GID[i] = gL;
+}
 const RG = smoothRegions(GID, A, S.pos, { its: 60, maxD: DMAX, bias: { [keys.indexOf('lats')]: i => 0.2 * ss(1.12, 1.2, S.pos[i * 3 + 1]) - 0.06 * (1 - ss(1.0, 1.08, S.pos[i * 3 + 1])) } }), RD = RG.D, T4 = top4(RG.Phi, nv);
 for (let i = 0; i < nv; i++) { if (SDC[i] < 0) GID[i] = gChest; else if (SDF[i] < 0) GID[i] = gFd; else if (GID[i] === gChest || GID[i] === gFd) GID[i] = gSkin; }
 log('biên vùng cơ mượt');
@@ -562,13 +570,13 @@ let SH;
     row.sort((a, b) => b[1] - a[1]); const top = row.slice(0, 4), s = top.reduce((a, e) => a + e[1], 0) || 1;
     for (let k = 0; k < 4; k++) { SH.si[i * 4 + k] = top[k] ? top[k][0] : 0; SH.sw[i * 4 + k] = top[k] ? top[k][1] / s : 0; }
   }
-  /* da đùi ngay dưới gấu đi theo vải (trọng số vải, nhạt dần trong 5 cm): vải trong đùi mềm hơn da, nếu da giữ trọng số riêng thì trồi qua gấu */
+  /* da đùi ngay dưới gấu đi theo vải (trọng số vải, nhạt dần trong 15 cm): vải trong đùi mềm hơn da, nếu da giữ trọng số riêng thì trồi qua gấu */
   {
     const g = new TriGrid([{ pos: SH.pos, nrm: normals(SH.pos, SH.idx), idx: SH.idx }], 0.02); let c = 0;
     for (let i = 0; i < nv; i++) {
       const p = v3(PP, i); if (isArm[i] || p[1] < .5 || p[1] > .9) continue;
-      const k = 1 - ss(.012, .055, hemP(p)); if (k <= 0) continue;
-      const q = g.query(p[0], p[1], p[2], t => SH.pos[g.vid[t * 3] * 3] * p[0] >= 0, 5); if (!q || q.d > .06) continue;
+      const k = 1 - ss(.01, .15, hemP(p)); if (k <= 0) continue;
+      const q = g.query(p[0], p[1], p[2], t => SH.pos[g.vid[t * 3] * 3] * p[0] >= 0, 9); if (!q || q.d > .17) continue;
       const row = []; for (let b = 0; b < NB; b++) { let w = W[i * NB + b] * (1 - k); for (let e = 0; e < 3; e++) w += k * q.b[e] * WdF[g.vid[q.t * 3 + e] * NB + b]; W[i * NB + b] = w; if (w > 1e-4) row.push([b, w]); }
       row.sort((x, y) => y[1] - x[1]); const top = row.slice(0, 4), t = top.reduce((x, e) => x + e[1], 0) || 1; for (let j = 0; j < 4; j++) { SI[i * 4 + j] = top[j] ? top[j][0] : 0; SWf[i * 4 + j] = top[j] ? top[j][1] / t : 0; }
       S.pos.set(bwd(p, blend(b => { const e = top.find(x => x[0] === b); return e ? e[1] : 0; })), i * 3); c++; /* giữ đúng chỗ dưới vải ở tư thế dang chân */
