@@ -16,6 +16,7 @@ import { buildLats } from './lats.mjs';
 import { restJoints, BONES, skinWeights } from './rig.mjs';
 import { rebuildHead, facePaint, cavityAO, hairline, hairLocks, meshSDF, surfaceNets, keepBig } from './face.mjs';
 import { smoothRegions, top4, sdRegion, OUTLINE } from './regions.mjs';
+import { bulk } from './bulk.mjs';
 import { weld, subdivide, normals, adjacency, boundary, smoothField, taubin, TriGrid, fiberFrames, outerShell, cutMesh, fillHoles, smoothBoundary } from './skin.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -227,6 +228,11 @@ for (let i = 0; i < nv; i++) {
 }
 taubin(S.pos, A, 1, smask);
 SN = normals(S.pos, S.idx);
+if (process.env.BULKDUMP) { /* xem nhanh bước đắp khối (công cụ phát triển) */
+  fs.writeFileSync(process.env.BULKDUMP, JSON.stringify({ J, bones: BONES }));
+  for (const [k, a] of [['pos', S.pos], ['idx', S.idx], ['w', W]]) fs.writeFileSync(process.env.BULKDUMP + '.' + k, Buffer.from(a.buffer, a.byteOffset, a.byteLength));
+  log('BULKDUMP xong'); process.exit(0);
+}
 
 /* da thân dưới nách (mặt bên thân, cơ xô) không theo cánh tay */
 {
@@ -327,6 +333,9 @@ for (let i = 0; i < nv; i++) {
   if (!s) { top.push([0, 1]); s = 1; }
   top.forEach((e, k) => { SI[i * 4 + k] = e[0]; SWf[i * 4 + k] = e[1] / s; });
 }
+/* ---------- 3a. đắp khối cơ (mục M1): sau trọng số (trọng số theo dáng gốc, không đổi), trước nhóm/viền cơ, vân thớ, bóng khe, quần ---------- */
+const partOf = re => { const js = BONES.map((b, j) => re.test(b) ? j : -1).filter(j => j >= 0); return Float32Array.from({ length: nv }, (_, i) => { let a = 0, t = 0; for (let b = 0; b < NB; b++) t += W[i * NB + b]; for (const j of js) a += W[i * NB + j]; return a / (t || 1); }); };
+if (!process.env.NOBULK) { bulk({ pos: S.pos, nrm: SN, A, J, arm: partOf(/^(ua|fa|hand|fing|elH|shH|delt|idx|mid|rng|lit|pol)/), leg: partOf(/^(th|sn|foot|hipH|knH)/) }); SN = normals(S.pos, S.idx); log('đắp khối cơ'); }
 /* màu môi, lông mày (theo mô hình mặt) */
 const FP = facePaint(S.pos, FM, LIPG), LIP = FP.lip;
 smoothField(LIP, 1, A, 1, .5); smoothField(FP.brow, 1, A, 1, .5); smoothField(FP.lash, 1, A, 1, .5);
