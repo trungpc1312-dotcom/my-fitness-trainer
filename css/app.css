@@ -215,3 +215,32 @@ figure.anim.is3d .f3b .cv{display:inline-block}
 /* tên tiếng Anh của bài */
 article p.en{font-size:13px;font-style:italic;color:var(--mute);margin:2px 0 0;letter-spacing:.1px}
 button[data-alt] small.en{display:block;font-style:italic;opacity:.85}
+
+/* L (23/12) */
+.hd .wrap{display:flex;align-items:center;gap:8px}.hd h1{flex:1;min-width:0;font-size:clamp(17px,4.8vw,32px);line-height:1.15;white-space:nowrap}
+.hd{padding-top:14px;padding-bottom:2px}
+.tabs{padding:8px max(2vw,8px)}
+.tabin,.tabin.fl,.tabin.fr,.tabin.fl.fr{display:grid;grid-template-columns:repeat(7,minmax(44px,1fr));gap:4px;overflow:visible;-webkit-mask-image:none;mask-image:none}
+.tabin button{min-width:0;min-height:46px;padding:2px;white-space:normal;font-size:13px;line-height:1.2;text-align:center}
+.rcf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:12px;border:1px solid #454b55;border-radius:12px;background:#22262d;color:#eef0f3}
+.rcf[hidden]{display:none}.rcf p{flex:1 0 100%;margin:0;font-size:15px}
+body.gym .top.v .rcf p{display:block}
+.rcf button{flex:1;min-height:44px;border-radius:10px;border:1px solid #454b55;background:none;color:#eef0f3;font:600 15px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
+.rcf .rcn{background:#eef0f3;border-color:#eef0f3;color:#16181d}
+/* E: "Đổi bài" lên hàng phút (điện thoại) / góc phải tiêu đề (màn rộng) */
+.ex>div:last-child{position:relative}
+.swb{margin:0}.swb:has(.swl:not([hidden])){margin:8px 0 0}
+.swb .swbtn{position:absolute;right:0;top:-2px;margin:0;z-index:1}
+.ex:has(.swbtn) h3{padding-right:96px}
+@media(max-width:600px){.swb .swbtn{top:-51px}.ex:has(.swbtn) h3{padding-right:0}.breath{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.breath div{padding:8px 10px;font-size:14px}.ex{padding:22px 0}}
+.f3c{display:none!important}
+.f3b .actl{margin:0 0 0 auto;gap:6px}.f3b .f3t{margin-left:0}
+.f3b .ab{width:44px;padding:0;font-size:0;line-height:0;display:flex;align-items:center;justify-content:center}
+.f3b .ab::before{font:800 14px/1 "Be Vietnam Pro",system-ui,sans-serif}
+.f3b .play::before{content:'';width:12px;height:14px;background:linear-gradient(90deg,currentColor 4px,transparent 4px 8px,currentColor 8px)}
+.f3b .play[aria-pressed=false]::before{width:13px;height:15px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.f3b .spd::before{content:'½×'}
+.f3b button{padding:0 10px}
+@media(max-width:374px){.f3b,.f3b .actl{gap:3px}.f3b button{padding:0 7px;font-size:12px}}
+.why{margin-top:14px}
+/* /L */

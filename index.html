@@ -21,16 +21,16 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4d2e" style="fill:var(--hot)"/></marker></defs></svg>
-<header class="band top hd"><div class="wrap"><h1>My Fitness Trainer</h1></div></header>
+<header class="band top hd"><div class="wrap"><h1>My Fitness Trainer</h1><div class="thm"><button type="button" class="thbtn" id="thbtn" aria-label="Đổi màu" aria-haspopup="menu" aria-expanded="false" aria-controls="thpop"><i></i></button><div class="thpop" id="thpop" role="menu" aria-label="Màu nhấn" hidden></div></div><button type="button" class="gymbtn" id="gymbtn" aria-pressed="false">Chế độ tập</button></div></header>
 <nav class="tabs" aria-label="Chọn buổi tập"><div class="tbi"><div class="tabin" role="tablist">
-<button type="button" role="tab" data-go="nguc" aria-selected="true">Ngực · 60'</button>
-<button type="button" role="tab" data-go="vai" aria-selected="false">Vai · 60'</button>
-<button type="button" role="tab" data-go="taysau" aria-selected="false">Tay sau · 15'</button>
-<button type="button" role="tab" data-go="lung" aria-selected="false">Lưng · 60'</button>
-<button type="button" role="tab" data-go="taytruoc" aria-selected="false">Tay trước · 15'</button>
-<button type="button" role="tab" data-go="chan" aria-selected="false">Chân · 60'</button>
-<button type="button" role="tab" data-go="bung" aria-selected="false">Bụng · 20'</button>
-</div><div class="thm"><button type="button" class="thbtn" id="thbtn" aria-label="Đổi màu" aria-haspopup="menu" aria-expanded="false" aria-controls="thpop"><i></i></button><div class="thpop" id="thpop" role="menu" aria-label="Màu nhấn" hidden></div></div><button type="button" class="gymbtn" id="gymbtn" aria-pressed="false">Chế độ tập</button></div></nav>
+<button type="button" role="tab" data-go="nguc" aria-selected="true" aria-label="Ngực, 60 phút">Ngực</button>
+<button type="button" role="tab" data-go="vai" aria-selected="false" aria-label="Vai, 60 phút">Vai</button>
+<button type="button" role="tab" data-go="taysau" aria-selected="false" aria-label="Tay sau, 15 phút">Tay sau</button>
+<button type="button" role="tab" data-go="lung" aria-selected="false" aria-label="Lưng, 60 phút">Lưng</button>
+<button type="button" role="tab" data-go="taytruoc" aria-selected="false" aria-label="Tay trước, 15 phút">Tay trước</button>
+<button type="button" role="tab" data-go="chan" aria-selected="false" aria-label="Chân, 60 phút">Chân</button>
+<button type="button" role="tab" data-go="bung" aria-selected="false" aria-label="Bụng, 20 phút">Bụng</button>
+</div></div></nav>
 
 <div class="view" id="v-nguc" data-view="nguc">
 <section class="band top v"><div class="wrap">
@@ -38,6 +38,7 @@
 <div class="tl" aria-label="Dòng thời gian buổi tập"></div>
 <div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
 <div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+<div class="rcf" role="alertdialog" aria-label="Xoá số đã ghi hôm nay" hidden><p></p><button type="button" class="rcy">Xoá</button><button type="button" class="rcn">Giữ lại</button></div>
 </div></section>
 <main class="band"><div class="wrap">
 <details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
@@ -95,6 +96,7 @@
 <div class="tl" aria-label="Dòng thời gian buổi tập"></div>
 <div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
 <div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+<div class="rcf" role="alertdialog" aria-label="Xoá số đã ghi hôm nay" hidden><p></p><button type="button" class="rcy">Xoá</button><button type="button" class="rcn">Giữ lại</button></div>
 </div></section>
 <main class="band"><div class="wrap">
 <details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
@@ -128,6 +130,7 @@
 <div class="tl" aria-label="Dòng thời gian buổi tập"></div>
 <div class="tlx"><span>0'</span><span>8'</span><span>15'</span></div>
 <div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+<div class="rcf" role="alertdialog" aria-label="Xoá số đã ghi hôm nay" hidden><p></p><button type="button" class="rcy">Xoá</button><button type="button" class="rcn">Giữ lại</button></div>
 </div></section>
 <main class="band"><div class="wrap">
 <details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
@@ -161,6 +164,7 @@
 <div class="tl" aria-label="Dòng thời gian buổi tập"></div>
 <div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
 <div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+<div class="rcf" role="alertdialog" aria-label="Xoá số đã ghi hôm nay" hidden><p></p><button type="button" class="rcy">Xoá</button><button type="button" class="rcn">Giữ lại</button></div>
 </div></section>
 <main class="band"><div class="wrap">
 <details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
@@ -202,6 +206,7 @@
 <div class="tl" aria-label="Dòng thời gian buổi tập"></div>
 <div class="tlx"><span>0'</span><span>8'</span><span>15'</span></div>
 <div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+<div class="rcf" role="alertdialog" aria-label="Xoá số đã ghi hôm nay" hidden><p></p><button type="button" class="rcy">Xoá</button><button type="button" class="rcn">Giữ lại</button></div>
 </div></section>
 <main class="band"><div class="wrap">
 <details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
@@ -241,6 +246,7 @@
 <div class="tl" aria-label="Dòng thời gian buổi tập"></div>
 <div class="tlx"><span>0'</span><span>30'</span><span>60'</span></div>
 <div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+<div class="rcf" role="alertdialog" aria-label="Xoá số đã ghi hôm nay" hidden><p></p><button type="button" class="rcy">Xoá</button><button type="button" class="rcn">Giữ lại</button></div>
 </div></section>
 <main class="band"><div class="wrap">
 <details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
@@ -282,6 +288,7 @@
 <div class="tl" aria-label="Dòng thời gian buổi tập"></div>
 <div class="tlx"><span>0'</span><span>10'</span><span>20'</span></div>
 <div class="prog"><div class="bar"><i class="pbar"></i></div><span class="ptxt">0 set</span><button class="ghost reset" type="button">Buổi mới</button></div>
+<div class="rcf" role="alertdialog" aria-label="Xoá số đã ghi hôm nay" hidden><p></p><button type="button" class="rcy">Xoá</button><button type="button" class="rcn">Giữ lại</button></div>
 </div></section>
 <main class="band"><div class="wrap">
 <details class="calc"><summary><span class="ct">Mức tạ của bạn</span><span class="csum"></span></summary>
@@ -331,6 +338,7 @@
 <footer class="bk" id="bk" aria-label="Sao lưu dữ liệu"><div class="wrap">
 <div class="bkrow"><button type="button" class="bkbtn" id="bkout">Xuất dữ liệu</button><button type="button" class="bkbtn" id="bkin">Nhập dữ liệu</button></div>
 <p class="bkl" id="bklast">Lần xuất gần nhất: chưa có</p>
+<p class="bkl">Mô hình cơ thể 3D: BodyParts3D © DBCLS, CC BY 4.0</p>
 <input type="file" id="bkfile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1">
 </div></footer>
 

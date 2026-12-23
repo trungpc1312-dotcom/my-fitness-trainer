@@ -47,7 +47,7 @@ test('N2: “Buổi mới” xoá bản ghi hôm nay của cả bài gốc và b
   await b0.click(); await page.locator('#tskip').click();
   await page.evaluate(() => window.MFT.swap.apply('nguc', 'e', 'cap-day'));
   await b0.click(); await page.locator('#tskip').click();
-  await page.locator('#v-nguc .reset').click();
+  await page.locator('#v-nguc .reset').click(); await page.locator('#v-nguc .rcy').click();
   const log = await page.evaluate(() => window.MFT.load('log'));
   expect(Object.keys(log).filter(k => k.startsWith('nguc.') && log[k]['2026-03-06'])).toEqual([]);
   await page.evaluate(() => window.MFT.swap.apply('nguc', 'e', ''));

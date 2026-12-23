@@ -221,6 +221,8 @@ test.describe('Tiêu chí 4: nhập 15 kg × 8 set 1 đẩy ngực tạ đòn, X
 
 test.describe('Tiêu chí 5: bấm Xong một set → đồng hồ nghỉ chạy như trang cũ', () => {
   test('đồng hồ hiện, đếm lùi từ thời gian nghỉ của bài, +15" và Bỏ qua chạy', async ({ page }) => {
+    // không kiểm 3D: tắt để bấm không trễ khi máy test tải nặng (đo chênh lệch giây của đồng hồ)
+    await page.addInitScript(() => localStorage.setItem('test:fig3d', JSON.stringify({ on: false })));
     const errs = watchErrors(page);
     await page.goto('/?test');
     await page.locator('#n-b .lr[data-i="2"] button.set').click();
